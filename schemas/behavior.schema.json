@@ -1,0 +1,57 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/codeforamerica/sebt-self-service-portal-state-assets-template/schemas/behavior.schema.json",
+  "title": "SEBT portal state behavior",
+  "description": "How the SEBT portal and enrollment checker behave for one state. Mirrors the behavior fields of the portal's state registry.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["loginMode", "cardIdentifier", "hasCoLoadedBenefits", "showLoadingInterstitial", "address", "checker"],
+  "properties": {
+    "loginMode": { "enum": ["otp", "oidc"] },
+    "cardIdentifier": { "enum": ["childName", "cardLastFour"] },
+    "hasCoLoadedBenefits": { "type": "boolean" },
+    "showLoadingInterstitial": { "type": "boolean" },
+    "address": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["defaultCity", "defaultState", "showStreetAddressHint", "notFoundAction", "showAbbreviatedNotice", "autocompletePreferStates"],
+      "properties": {
+        "defaultCity": { "type": "string" },
+        "defaultState": { "type": "string", "pattern": "^([A-Z]{2}|REPLACE_ME.*)$" },
+        "showStreetAddressHint": { "type": "boolean" },
+        "notFoundAction": { "enum": ["useEnteredAddress", "contactUs"] },
+        "showAbbreviatedNotice": { "type": "boolean" },
+        "autocompletePreferStates": {
+          "description": "USPS state codes separated by semicolons, e.g. DC;VA;MD",
+          "type": "string",
+          "pattern": "^([A-Z]{2}(;[A-Z]{2})*|REPLACE_ME.*)$"
+        }
+      }
+    },
+    "checker": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["flow", "landing"],
+      "properties": {
+        "flow": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["useReviewStep", "distinguishNoResults", "resultsLayout"],
+          "properties": {
+            "useReviewStep": { "type": "boolean" },
+            "distinguishNoResults": { "type": "boolean" },
+            "resultsLayout": { "enum": ["singleOutcome", "household"] }
+          }
+        },
+        "landing": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["useAccordion"],
+          "properties": {
+            "useAccordion": { "type": "boolean" }
+          }
+        }
+      }
+    }
+  }
+}

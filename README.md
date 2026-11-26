@@ -1,0 +1,143 @@
+# SEBT Portal State Assets Template
+
+A starting point for a state's own copy of the files that make Code for
+America's [Summer EBT self-service portal][portal] and enrollment checker its
+own: design tokens, copy, styles, images and configuration.
+
+Every file starts with generic, unbranded defaults. A state changes what it
+needs and leaves the rest. Nothing here is specific to any one state.
+
+## How it fits together
+
+```mermaid
+flowchart LR
+  subgraph cfa["Code for America infrastructure"]
+    portal["SEBT portal + checker repository<br/>(code and generic defaults)"]
+    template["This template"]
+  end
+  subgraph state["State infrastructure (AWS, Azure, etc.)"]
+    assets["State's assets repository*"]
+    build["State's build workflow"]
+    app["State's deployed portal<br/>and checker"]
+  end
+  template -. "Use this template" .-> assets
+  assets -- "overrides" --> portal
+  build -- "checks out code" --> portal
+  build -- "builds with its files" --> assets
+  build -- "deploys" --> app
+```
+
+\* The state's repository holds build, environment, sign-in and feature-flag
+configuration as well as branding and copy.
+
+The portal repository is the shared engine. A state's repository holds only
+the state's own files. The state's build workflow checks out the portal,
+builds it with those files, and deploys the result to the state's hosting.
+
+For now the generic defaults live in the portal repository:
+`design/shared.json` for tokens and `content/shared.csv` for copy, from
+[portal pull request 853][pr-853]. They may move to a repository of their own
+later.
+
+## Get started
+
+1. On GitHub, select **Use this template** to create the state's repository.
+1. Clone it, then set the state code. It must match the code in the portal's
+   `STATE_CODES`:
+
+    ```bash
+    scripts/init.sh co
+    ```
+
+1. Install the validator and run it. It lists everything left to replace:
+
+    ```bash
+    npm ci
+    npm run validate
+    ```
+
+1. Work through the list: names and links in `state.yaml`, the logo and seal
+   in `images/`, the example rows in `content/`, and the placeholders in
+   `config/`.
+1. Ask Code for America to add the state code to the portal, if it isn't
+   there yet. The build fails for a code the portal doesn't know.
+
+## What's here
+
+| Path                    | What it controls                                           | How it overrides the defaults                    | Portal reads it |
+| ----------------------- | ---------------------------------------------------------- | ------------------------------------------------ | --------------- |
+| `tokens/{state}.json`   | Colors, fonts, buttons, spacing                            | Replaces the generic theme as a whole file       | Yes             |
+| `content/{state}.csv`   | Every piece of copy, in each language                      | Row by row: each row replaces one default string | Planned         |
+| `styles/_{state}.scss`  | Styles tokens can't express                                | Added after the shared styles                    | Planned         |
+| `images/`               | Logo, seal, icons, checker artwork                         | The logo and seal are required; icons are optional | Planned       |
+| `state.yaml`            | Names, links, image sizes, a few utility classes           | Required for every state                         | Planned         |
+| `config/`               | Sign-in, behavior, feature flags, API settings, environment | See [`config/README.md`][config-readme]         | Planned         |
+
+"Planned" means the file has its final shape, but the portal needs a change
+to load it from this repository. Until then, copy those values into the
+portal by hand.
+
+### Design tokens
+
+`tokens/{state}.json` starts as a copy of the portal's generic theme. It uses
+the format that [Tokens Studio][tokens-studio] exports from Figma, so a
+designer can sync it from Figma or anyone can edit it by hand.
+
+The portal uses this file instead of its generic theme, never merged with it.
+So a later change to the generic theme doesn't reach this state until it's
+copied here. The fonts named in `theme-font-type-sans` and
+`theme-font-type-serif` must be ones the portal hosts; validation warns
+otherwise.
+
+### Copy
+
+`content/{state}.csv` lists only the strings this state changes. The portal
+fills in every other string from its generic copy.
+
+- The first column, `Variable Name/Key`, names the string to replace. Keys
+  match the portal's copy files, ignoring capital letters and extra spaces.
+- Each language has its own column: `English Current`, `Español Current`, and
+  `Amharic Current` for a state that offers Amharic. The languages offered
+  are set by `supportedLanguages` in `state.yaml`.
+- A row replaces the default in every language, even where its cell is
+  blank. To go back to the default, delete the whole row.
+- `!N/A!` in the English column marks a string this state doesn't use. The
+  portal leaves it out instead of using the default.
+
+The file starts with two example rows that explain these rules on the page
+where they appear. Validation fails until they're changed or deleted.
+
+[Weblate][weblate] will manage this file: translators edit copy there, and
+Weblate opens pull requests here.
+
+### Images
+
+See [`images/README.md`][images-readme] for each slot, its size and the rules
+for SVG files.
+
+## Checks and builds
+
+- **Validate** (`.github/workflows/validate.yaml`) runs `npm run validate` on
+  every push and pull request. In the uninitialized template it checks
+  structure only.
+- **Build and deploy** (`.github/workflows/build.yaml`) builds the portal and
+  enrollment checker with this state's files and uploads the output. Its
+  deploy job is a stub: fill in your hosting's steps, then set the repository
+  variable `DEPLOY_ENABLED` to `true`. It also uses the variables
+  `PORTAL_URL` and `APPLICATION_URL`.
+
+The build workflow uses the same Node.js and pnpm versions as the portal.
+Keep them in step when the portal upgrades.
+
+## Secrets
+
+Never commit a secret to this repository. Keep secrets in GitHub Actions
+secrets or your cloud's secret store. [`config/README.md`][config-readme]
+lists the ones a deployment needs.
+
+[config-readme]: config/README.md
+[images-readme]: images/README.md
+[portal]: https://github.com/codeforamerica/sebt-self-service-portal
+[pr-853]: https://github.com/codeforamerica/sebt-self-service-portal/pull/853
+[tokens-studio]: https://tokens.studio/
+[weblate]: https://weblate.org/

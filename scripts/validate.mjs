@@ -1,0 +1,422 @@
+#!/usr/bin/env node
+// Checks this repository's files before the portal ever builds with them.
+//
+// In the uninitialized template (state.yaml `code: __STATE__`) it checks structure only:
+// placeholders and example rows are expected there. Once scripts/init.sh has run, any
+// placeholder left behind is an error.
+//
+// Usage: npm run validate
+
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
+import { dirname, join, relative } from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+import Ajv2020 from 'ajv/dist/2020.js'
+import { parse as parseYaml } from 'yaml'
+
+const root = join(dirname(fileURLToPath(import.meta.url)), '..')
+const TEMPLATE_CODE = '__STATE__'
+const MAX_SVG_BYTES = 200 * 1024
+
+// Font names the portal can load (generate-fonts.js: LOCAL_FONTS_MAP and GOOGLE_FONTS_MAP).
+// A font outside this list builds, but the apps fall back to system fonts.
+const HOSTED_FONTS = new Set([
+  'atkinson hyperlegible',
+  'inter',
+  'lato',
+  'merriweather',
+  'montserrat',
+  'museo slab',
+  'nunito',
+  'open sans',
+  'poppins',
+  'public sans',
+  'raleway',
+  'roboto',
+  'source sans pro',
+  'urbanist',
+  'work sans'
+])
+
+// Environment variable names that hold secrets in the portal's configuration.
+const SECRET_ENV_NAME = /(SECRET|_KEY$|SIGNING_KEY|PASSWORD|TOKEN)/
+
+// USWDS color names a token may refer to without defining them in the file.
+const USWDS_BUILT_INS = new Set(['white', 'black', 'transparent'])
+
+// The portal's content loader finds each language column by these header fragments.
+const LANGUAGE_COLUMNS = { en: 'english current', es: 'español current', am: 'amharic current' }
+
+const errors = []
+const warnings = []
+const error = (file, message) => errors.push({ file, message })
+const warn = (file, message) => warnings.push({ file, message })
+
+// ---------------------------------------------------------------------------
+// state.yaml
+
+let state
+try {
+  state = parseYaml(readFileSync(join(root, 'state.yaml'), 'utf8'))
+} catch (e) {
+  error('state.yaml', `Could not read state.yaml: ${e.message}`)
+  finish()
+}
+
+const schema = JSON.parse(readFileSync(join(root, 'schemas/state.schema.json'), 'utf8'))
+const ajv = new Ajv2020({ allErrors: true })
+if (!ajv.validate(schema, state)) {
+  for (const e of ajv.errors) {
+    error('state.yaml', `${e.instancePath || '(root)'} ${e.message}`)
+  }
+  finish()
+}
+
+const code = state.code
+const initialized = code !== TEMPLATE_CODE
+// In the template, a problem a state must fix is only worth a note.
+const mustReplace = initialized ? error : () => {}
+
+for (const [path, value] of walkStrings(state, '')) {
+  if (value.includes('REPLACE_ME')) {
+    mustReplace('state.yaml', `${path.slice(1)} is still a REPLACE_ME placeholder.`)
+  }
+}
+for (const [path, href] of walkStrings(state.links, 'links')) {
+  if (/^https:\/\/(www\.)?example\.com(\/|$)/.test(href)) {
+    mustReplace('state.yaml', `${path} is still an example.com placeholder.`)
+  } else if (href === '#') {
+    warn('state.yaml', `${path} is "#", so the link goes nowhere.`)
+  }
+}
+
+// ---------------------------------------------------------------------------
+// tokens/{code}.json
+
+const tokensFile = `tokens/${code}.json`
+if (!existsSync(join(root, tokensFile))) {
+  error(tokensFile, 'Missing. The portal reads this exact file name.')
+} else {
+  checkTokens(tokensFile)
+}
+
+// ---------------------------------------------------------------------------
+// content/{code}.csv
+
+const contentFile = `content/${code}.csv`
+if (!existsSync(join(root, contentFile))) {
+  error(contentFile, 'Missing. Keep the file even with no rows: the portal reads this exact file name.')
+} else {
+  checkContent(contentFile)
+}
+
+// ---------------------------------------------------------------------------
+// styles
+
+const stylesDir = join(root, 'styles')
+const expectedStyles = initialized ? `_${code}.scss` : `_${TEMPLATE_CODE}.scss`
+for (const name of existsSync(stylesDir) ? readdirSync(stylesDir) : []) {
+  if (name.endsWith('.scss') && name !== expectedStyles) {
+    error(`styles/${name}`, `The portal only loads styles/${expectedStyles}.`)
+  }
+}
+
+// ---------------------------------------------------------------------------
+// images
+
+checkImages()
+
+// ---------------------------------------------------------------------------
+// config
+
+checkConfig()
+
+finish()
+
+// ===========================================================================
+
+function checkTokens(file) {
+  let tokens
+  try {
+    tokens = JSON.parse(readFileSync(join(root, file), 'utf8'))
+  } catch (e) {
+    error(file, `Not valid JSON: ${e.message}`)
+    return
+  }
+
+  for (const set of ['system', 'theme']) {
+    if (typeof tokens[set] !== 'object' || tokens[set] === null) {
+      error(file, `Missing the "${set}" token set.`)
+      return
+    }
+  }
+  const order = tokens.$metadata?.tokenSetOrder
+  if (!Array.isArray(order) || !order.includes('system') || !order.includes('theme')) {
+    error(file, '$metadata.tokenSetOrder must list "system" and "theme".')
+  }
+
+  // Every token, by name, across both sets. References use bare names: {cyan-50}.
+  const values = new Map()
+  for (const set of ['system', 'theme']) {
+    for (const [name, token] of Object.entries(tokens[set])) {
+      if (typeof token !== 'object' || token === null || !('$value' in token)) {
+        error(file, `${set}.${name} has no $value.`)
+        continue
+      }
+      values.set(name, token.$value)
+    }
+  }
+
+  for (const [name, value] of values) {
+    for (const ref of referencesIn(value)) {
+      if (!values.has(ref) && !USWDS_BUILT_INS.has(ref)) {
+        // A warning, not an error: the portal's generators may know USWDS names this list lacks.
+        warn(file, `${name} refers to {${ref}}, which isn't a token in this file or a USWDS built-in. Check for a typo.`)
+      }
+    }
+  }
+
+  for (const role of ['theme-font-type-sans', 'theme-font-type-serif']) {
+    const font = values.get(role)
+    if (typeof font === 'string' && !font.startsWith('{') && !HOSTED_FONTS.has(font.toLowerCase())) {
+      warn(file, `${role} is "${font}", which the portal doesn't host. The apps will fall back to system fonts.`)
+    }
+  }
+}
+
+function referencesIn(value) {
+  const text = typeof value === 'string' ? value : JSON.stringify(value)
+  return [...text.matchAll(/\{([^{}]+)\}/g)].map((m) => m[1])
+}
+
+function checkContent(file) {
+  const rows = parseCsv(readFileSync(join(root, file), 'utf8'))
+  if (rows.length === 0) {
+    error(file, 'Missing the header row.')
+    return
+  }
+
+  const header = rows[0].map((h) => h.toLowerCase())
+  const keyCol = header.findIndex((h) => h.includes('variable name') || h.includes('content'))
+  if (keyCol === -1) {
+    error(file, 'The header needs a key column named "Variable Name/Key".')
+    return
+  }
+
+  const langCols = {}
+  for (const [lang, fragment] of Object.entries(LANGUAGE_COLUMNS)) {
+    langCols[lang] = header.findIndex((h) => h.includes(fragment))
+  }
+  for (const lang of state.supportedLanguages) {
+    if (langCols[lang] === -1) {
+      error(file, `state.yaml offers "${lang}", but the header has no "${LANGUAGE_COLUMNS[lang]}" column.`)
+    }
+  }
+  for (const [lang, col] of Object.entries(langCols)) {
+    if (col !== -1 && !state.supportedLanguages.includes(lang)) {
+      warn(file, `Has a "${rows[0][col]}" column, but state.yaml doesn't offer "${lang}", so it's never shown.`)
+    }
+  }
+
+  const seen = new Map()
+  rows.slice(1).forEach((row, i) => {
+    const line = `row ${i + 2}`
+    const key = (row[keyCol] ?? '').trim()
+    if (!key) {
+      error(file, `${line} has text but no key.`)
+      return
+    }
+    // The portal matches keys ignoring case and repeated spaces.
+    const normalized = key.toLowerCase().replace(/\s+/g, ' ')
+    if (seen.has(normalized)) {
+      error(file, `${line} repeats the key "${key}" from row ${seen.get(normalized)}.`)
+    }
+    seen.set(normalized, i + 2)
+
+    if (row.some((cell) => /^(EXAMPLE|EJEMPLO):/.test(cell.trim()))) {
+      mustReplace(file, `${line} ("${key}") is a template example. Change its text or delete the row.`)
+      return
+    }
+    for (const lang of state.supportedLanguages) {
+      const col = langCols[lang]
+      if (col !== -1 && !(row[col] ?? '').trim()) {
+        warn(file, `${line} ("${key}") has no ${lang} text, so that language shows blank instead of the default.`)
+      }
+    }
+  })
+}
+
+// RFC 4180 CSV: quoted fields may hold commas, quotes ("") and line breaks.
+function parseCsv(text) {
+  const rows = []
+  let row = []
+  let field = ''
+  let quoted = false
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i]
+    if (quoted) {
+      if (c === '"' && text[i + 1] === '"') {
+        field += '"'
+        i++
+      } else if (c === '"') {
+        quoted = false
+      } else {
+        field += c
+      }
+    } else if (c === '"') {
+      quoted = true
+    } else if (c === ',') {
+      row.push(field)
+      field = ''
+    } else if (c === '\n' || c === '\r') {
+      if (c === '\r' && text[i + 1] === '\n') i++
+      row.push(field)
+      if (row.some((f) => f.trim())) rows.push(row)
+      row = []
+      field = ''
+    } else {
+      field += c
+    }
+  }
+  row.push(field)
+  if (row.some((f) => f.trim())) rows.push(row)
+  return rows
+}
+
+function checkImages() {
+  const imagesDir = join(root, 'images')
+  const referenced = [
+    ['assets.logo', state.assets.logo.file, state.assets.logo],
+    ['assets.seal', state.assets.seal.file, state.assets.seal],
+    ...Object.entries(state.assets.icons ?? {}).map(([k, f]) => [`assets.icons.${k}`, f]),
+    ...Object.entries(state.assets.checker ?? {}).map(([k, f]) => [`assets.checker.${k}`, f])
+  ]
+
+  for (const [path, file, size] of referenced) {
+    const full = join(imagesDir, file)
+    if (!existsSync(full)) {
+      error('state.yaml', `${path} names images/${file}, which doesn't exist.`)
+      continue
+    }
+    if (size) checkAspectRatio(`images/${file}`, readFileSync(full, 'utf8'), size, path)
+  }
+
+  for (const full of listFiles(imagesDir)) {
+    const file = relative(root, full)
+    if (!file.endsWith('.svg')) {
+      if (!file.endsWith('.md') && !file.endsWith('.gitkeep')) {
+        error(file, 'Only SVG images are supported.')
+      }
+      continue
+    }
+    if (statSync(full).size > MAX_SVG_BYTES) {
+      error(file, `Larger than ${MAX_SVG_BYTES / 1024} KB. Optimize it (for example with SVGO).`)
+    }
+    const svg = readFileSync(full, 'utf8')
+    if (/<script[\s>]/i.test(svg)) error(file, 'Contains a <script> element.')
+    if (/\son[a-z]+\s*=/i.test(svg)) error(file, 'Contains an event handler attribute (on...=).')
+    if (/(?:xlink:)?href\s*=\s*["'](?:https?:)?\/\//i.test(svg)) {
+      error(file, 'Refers to an external file. Embed everything the image needs.')
+    }
+    if (/data-template-placeholder/.test(svg)) {
+      mustReplace(file, 'Is the template placeholder. Replace it with your own image.')
+    }
+  }
+}
+
+function checkConfig() {
+  const behaviorFile = 'config/behavior.yaml'
+  let behavior
+  try {
+    behavior = parseYaml(readFileSync(join(root, behaviorFile), 'utf8'))
+  } catch (e) {
+    error(behaviorFile, `Could not read it: ${e.message}`)
+  }
+  if (behavior !== undefined) {
+    const behaviorSchema = JSON.parse(readFileSync(join(root, 'schemas/behavior.schema.json'), 'utf8'))
+    if (!ajv.validate(behaviorSchema, behavior)) {
+      for (const e of ajv.errors) error(behaviorFile, `${e.instancePath || '(root)'} ${e.message}`)
+    }
+    for (const [path, value] of walkStrings(behavior, '')) {
+      if (value.includes('REPLACE_ME')) {
+        mustReplace(behaviorFile, `${path.slice(1)} is still a REPLACE_ME placeholder.`)
+      }
+    }
+  }
+
+  const appsettingsFile = 'config/appsettings.example.json'
+  if (existsSync(join(root, appsettingsFile))) {
+    readFileSync(join(root, appsettingsFile), 'utf8')
+      .split('\n')
+      .forEach((line, i) => {
+        if (!line.trim().startsWith('//') && line.includes('REPLACE_ME')) {
+          mustReplace(appsettingsFile, `Line ${i + 1} still has a REPLACE_ME placeholder.`)
+        }
+      })
+  }
+
+  // Secrets belong in the deployment's secret store, never in an example file.
+  for (const name of ['portal.env.example', 'checker.env.example']) {
+    const file = `config/${name}`
+    if (!existsSync(join(root, file))) continue
+    readFileSync(join(root, file), 'utf8')
+      .split('\n')
+      .forEach((line, i) => {
+        const match = line.match(/^\s*([A-Z0-9_]+)\s*=\s*(.*)$/)
+        if (match && SECRET_ENV_NAME.test(match[1]) && match[2].trim()) {
+          error(file, `Line ${i + 1}: ${match[1]} looks like a secret. Leave it empty here and set it in the secret store.`)
+        }
+      })
+  }
+
+  if (initialized) {
+    for (const full of listFiles(join(root, 'config'))) {
+      if (readFileSync(full, 'utf8').includes(TEMPLATE_CODE)) {
+        error(relative(root, full), `Still contains ${TEMPLATE_CODE}. Replace it with "${code}".`)
+      }
+    }
+  }
+}
+
+function checkAspectRatio(file, svg, { width, height }, path) {
+  const match = svg.match(/viewBox\s*=\s*["']\s*[-\d.]+[\s,]+[-\d.]+[\s,]+([\d.]+)[\s,]+([\d.]+)\s*["']/)
+  if (!match) {
+    warn(file, 'Has no viewBox, so it may not scale cleanly.')
+    return
+  }
+  const [vbWidth, vbHeight] = [Number(match[1]), Number(match[2])]
+  const drift = Math.abs(vbWidth / vbHeight - width / height) / (vbWidth / vbHeight)
+  if (drift > 0.02) {
+    warn(file, `${path} is ${width}×${height}, but the viewBox is ${vbWidth}×${vbHeight}, so the image will be stretched or padded.`)
+  }
+}
+
+function listFiles(dir) {
+  if (!existsSync(dir)) return []
+  return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+    const full = join(dir, entry.name)
+    return entry.isDirectory() ? listFiles(full) : [full]
+  })
+}
+
+function* walkStrings(value, path) {
+  if (typeof value === 'string') {
+    yield [path, value]
+  } else if (value && typeof value === 'object') {
+    for (const [k, v] of Object.entries(value)) yield* walkStrings(v, `${path}.${k}`)
+  }
+}
+
+function finish() {
+  const annotate = process.env.GITHUB_ACTIONS === 'true'
+  const print = (level, { file, message }) =>
+    console.log(annotate ? `::${level} file=${file}::${message}` : `${level.toUpperCase()}  ${file}: ${message}`)
+
+  if (state && !initialized) {
+    console.log('Uninitialized template: checking structure only. Run scripts/init.sh <state-code> first.\n')
+  }
+  warnings.forEach((w) => print('warning', w))
+  errors.forEach((e) => print('error', e))
+  console.log(`\n${errors.length} error(s), ${warnings.length} warning(s)`)
+  process.exit(errors.length ? 1 : 0)
+}

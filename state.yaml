@@ -1,0 +1,80 @@
+# yaml-language-server: $schema=./schemas/state.schema.json
+#
+# Branding and identity for this state's SEBT portal and enrollment checker.
+# Every value marked REPLACE_ME, and every example.com link, must be replaced:
+# validation fails while any remain.
+#
+# How the portal behaves (sign-in method, card naming, address rules, the
+# checker's flow) is not set here. It stays in the portal's state registry,
+# because it depends on the state's backend connector.
+
+# Lowercase state code. Set by scripts/init.sh; don't edit by hand.
+code: __STATE__
+
+identity:
+  # Full state name, e.g. "District of Columbia"
+  name: "REPLACE_ME: state name"
+  # Program name used in copy, e.g. "DC SUN Bucks" or "Summer EBT"
+  programName: "REPLACE_ME: program name"
+  # Site name for page titles and link previews, e.g. "Colorado Summer EBT"
+  siteDisplayName: "REPLACE_ME: site name"
+  # Meta description for search results and link previews
+  portalMetadataDescription: "REPLACE_ME: one-sentence description of the portal"
+  # Alt text for the seal in the footer
+  sealAlt: "REPLACE_ME: seal description"
+
+# Languages offered in the language selector. Each one needs a matching
+# "<Language> Current" column in content/__STATE__.csv: en = English,
+# es = Español, am = Amharic.
+supportedLanguages: [en, es]
+
+links:
+  footer:
+    publicNotifications: https://example.com/replace-me/public-notifications
+    accessibility: https://example.com/replace-me/accessibility
+    privacyAndSecurity: https://example.com/replace-me/privacy
+    googleTranslateDisclaimer: https://example.com/replace-me/translate-disclaimer
+    about: https://example.com/replace-me/about
+    termsAndConditions: https://example.com/replace-me/terms
+  help:
+    faqs: https://example.com/replace-me/faqs
+    contactUs: https://example.com/replace-me/contact
+    # The state's main SEBT website; shown as-is on the maintenance page
+    sebtMainSite: https://example.com/replace-me
+  external:
+    contactUsAssistance: https://example.com/replace-me/contact
+
+# Utility classes for a few elements that tokens don't reach. The defaults
+# match the shared theme; change them only when a design calls for it.
+presentation:
+  actionButtonBg: bg-primary
+  actionButtonText: text-white
+  pageTitleText: text-ink
+  # Maintenance page buttons: "row" (side by side) or "stacked"
+  maintenanceActionLayout: row
+
+assets:
+  # Width and height must match each SVG's viewBox.
+  logo:
+    file: logo.svg
+    width: 160
+    height: 40
+  seal:
+    file: seal.svg
+    width: 120
+    height: 48
+  # Optional: replace a shared icon with a file in images/icons/.
+  # icons:
+  #   translate: icons/translate.svg
+  #   faqs: icons/faqs.svg
+  #   contact: icons/contact.svg
+  # Optional: enrollment checker artwork from images/checker/. A slot left
+  # out shows no image.
+  # checker:
+  #   landingLogo: checker/landing-logo.svg
+  #   formCard: checker/icon-form-card.svg
+  #   reviewCard: checker/icon-review-card.svg
+  #   resultsEnrolled: checker/icon-checkmark-card.svg
+  #   resultsNotEnrolled: checker/icon-review-card.svg
+  #   resultsNotEnrolledClosed: checker/icon-alert-card.svg
+  #   errorCard: checker/icon-alert-card.svg

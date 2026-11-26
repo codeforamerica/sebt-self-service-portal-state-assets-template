@@ -1,0 +1,149 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/codeforamerica/sebt-self-service-portal-state-assets-template/schemas/state.schema.json",
+  "title": "SEBT portal state assets",
+  "description": "Branding and identity a state supplies to the SEBT self-service portal and enrollment checker.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["code", "identity", "supportedLanguages", "links", "presentation", "assets"],
+  "properties": {
+    "code": {
+      "description": "Lowercase state code, set by scripts/init.sh. __STATE__ until the repository is initialized.",
+      "type": "string",
+      "pattern": "^([a-z]{2,8}|__STATE__)$"
+    },
+    "identity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "programName", "siteDisplayName", "portalMetadataDescription", "sealAlt"],
+      "properties": {
+        "name": { "$ref": "#/$defs/text", "description": "Full state name, e.g. District of Columbia" },
+        "programName": { "$ref": "#/$defs/text", "description": "Program name used in copy, e.g. DC SUN Bucks" },
+        "siteDisplayName": { "$ref": "#/$defs/text", "description": "Site name for page titles and link previews" },
+        "portalMetadataDescription": { "$ref": "#/$defs/text", "description": "Meta description for search results and link previews" },
+        "sealAlt": { "$ref": "#/$defs/text", "description": "Alt text for the footer seal" }
+      }
+    },
+    "supportedLanguages": {
+      "description": "Languages offered in the language selector. English is required.",
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "contains": { "const": "en" },
+      "items": { "enum": ["en", "es", "am"] }
+    },
+    "links": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["footer", "help", "external"],
+      "properties": {
+        "footer": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["publicNotifications", "accessibility", "privacyAndSecurity", "googleTranslateDisclaimer", "about", "termsAndConditions"],
+          "properties": {
+            "publicNotifications": { "$ref": "#/$defs/link" },
+            "accessibility": { "$ref": "#/$defs/link" },
+            "privacyAndSecurity": { "$ref": "#/$defs/link" },
+            "googleTranslateDisclaimer": { "$ref": "#/$defs/link" },
+            "about": { "$ref": "#/$defs/link" },
+            "termsAndConditions": { "$ref": "#/$defs/link" },
+            "transparencyOnline": { "$ref": "#/$defs/link", "description": "Optional: state transparency site" },
+            "generalNotices": { "$ref": "#/$defs/link", "description": "Optional: state general notices page" },
+            "digitalAccessibility": { "$ref": "#/$defs/link", "description": "Optional: digital accessibility statement" }
+          }
+        },
+        "help": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["faqs", "contactUs", "sebtMainSite"],
+          "properties": {
+            "faqs": { "$ref": "#/$defs/link" },
+            "contactUs": { "$ref": "#/$defs/link" },
+            "sebtMainSite": { "$ref": "#/$defs/link", "description": "The state's main SEBT website" },
+            "helpDeskEmail": { "$ref": "#/$defs/link", "description": "Optional: mailto: link for the help desk" }
+          }
+        },
+        "external": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["contactUsAssistance"],
+          "properties": {
+            "contactUsAssistance": { "$ref": "#/$defs/link" }
+          }
+        }
+      }
+    },
+    "presentation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["actionButtonBg", "actionButtonText", "pageTitleText", "maintenanceActionLayout"],
+      "properties": {
+        "actionButtonBg": { "$ref": "#/$defs/utilityClasses", "description": "USWDS background utility for action buttons" },
+        "actionButtonText": { "$ref": "#/$defs/utilityClasses", "description": "USWDS text color utility for action buttons" },
+        "pageTitleText": { "$ref": "#/$defs/utilityClasses", "description": "USWDS text color utility for page titles" },
+        "languageSelectorClass": { "$ref": "#/$defs/utilityClasses", "description": "Optional: extra classes for the mobile language selector button" },
+        "languageSubmenuClass": { "$ref": "#/$defs/utilityClasses", "description": "Optional: extra classes for the mobile language submenu" },
+        "maintenanceActionLayout": { "enum": ["row", "stacked"] }
+      }
+    },
+    "assets": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["logo", "seal"],
+      "properties": {
+        "logo": { "$ref": "#/$defs/sizedImage" },
+        "seal": { "$ref": "#/$defs/sizedImage" },
+        "icons": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "translate": { "$ref": "#/$defs/imagePath" },
+            "faqs": { "$ref": "#/$defs/imagePath" },
+            "contact": { "$ref": "#/$defs/imagePath" }
+          }
+        },
+        "checker": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "landingLogo": { "$ref": "#/$defs/imagePath" },
+            "formCard": { "$ref": "#/$defs/imagePath" },
+            "reviewCard": { "$ref": "#/$defs/imagePath" },
+            "resultsEnrolled": { "$ref": "#/$defs/imagePath" },
+            "resultsNotEnrolled": { "$ref": "#/$defs/imagePath" },
+            "resultsNotEnrolledClosed": { "$ref": "#/$defs/imagePath" },
+            "errorCard": { "$ref": "#/$defs/imagePath" }
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "text": { "type": "string", "minLength": 1 },
+    "link": {
+      "description": "An https:// or mailto: link, or # for a page that doesn't exist yet",
+      "type": "string",
+      "pattern": "^(https://\\S+|mailto:\\S+@\\S+|#)$"
+    },
+    "utilityClasses": {
+      "type": "string",
+      "pattern": "^[a-z0-9-]+( [a-z0-9-]+)*$"
+    },
+    "imagePath": {
+      "description": "An SVG path relative to images/",
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]+(/[A-Za-z0-9_-]+)*\\.svg$"
+    },
+    "sizedImage": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["file", "width", "height"],
+      "properties": {
+        "file": { "$ref": "#/$defs/imagePath" },
+        "width": { "type": "integer", "minimum": 1 },
+        "height": { "type": "integer", "minimum": 1 }
+      }
+    }
+  }
+}
