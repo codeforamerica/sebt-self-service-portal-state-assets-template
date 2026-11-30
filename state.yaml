@@ -12,9 +12,9 @@
 code: __STATE__
 
 identity:
-  # Full state name, e.g. "District of Columbia"
+  # Full state name, e.g. "Colorado"
   name: "REPLACE_ME: state name"
-  # Program name used in copy, e.g. "DC SUN Bucks" or "Summer EBT"
+  # Program name used in copy, e.g. "Summer EBT"
   programName: "REPLACE_ME: program name"
   # Site name for page titles and link previews, e.g. "Colorado Summer EBT"
   siteDisplayName: "REPLACE_ME: site name"

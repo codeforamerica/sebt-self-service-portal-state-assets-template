@@ -7,7 +7,10 @@
   "additionalProperties": false,
   "required": ["loginMode", "cardIdentifier", "hasCoLoadedBenefits", "showLoadingInterstitial", "address", "checker"],
   "properties": {
-    "loginMode": { "enum": ["otp", "oidc"] },
+    "loginMode": {
+      "description": "oidc or otp. REPLACE_ME until the state chooses.",
+      "anyOf": [{ "enum": ["oidc", "otp"] }, { "type": "string", "pattern": "^REPLACE_ME" }]
+    },
     "cardIdentifier": { "enum": ["childName", "cardLastFour"] },
     "hasCoLoadedBenefits": { "type": "boolean" },
     "showLoadingInterstitial": { "type": "boolean" },
@@ -22,7 +25,7 @@
         "notFoundAction": { "enum": ["useEnteredAddress", "contactUs"] },
         "showAbbreviatedNotice": { "type": "boolean" },
         "autocompletePreferStates": {
-          "description": "USPS state codes separated by semicolons, e.g. DC;VA;MD",
+          "description": "USPS state codes separated by semicolons, e.g. CO;WY",
           "type": "string",
           "pattern": "^([A-Z]{2}(;[A-Z]{2})*|REPLACE_ME.*)$"
         }

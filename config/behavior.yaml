@@ -8,10 +8,10 @@
 # portal's state registry (packages/design-system/src/lib/state.ts and the
 # checker's checkerStateConfig.ts) so the portal can load them later.
 
-# How a guardian signs in: "otp" (a one-time code by email) or "oidc" (the
-# state's identity provider). "oidc" also turns on the identity-proofing
-# step-up. Configure the matching section of appsettings.example.json.
-loginMode: otp
+# How a guardian signs in: "oidc" (the state's identity provider) or "otp"
+# (a one-time code by email). "oidc" also turns on the identity-proofing
+# step-up. appsettings.example.json shows the settings for "oidc".
+loginMode: "REPLACE_ME: oidc or otp"
 
 # How the portal names an EBT card: "childName" or "cardLastFour".
 cardIdentifier: childName
@@ -35,7 +35,7 @@ address:
   # Shows a notice that the suggested address uses USPS abbreviations
   showAbbreviatedNotice: false
   # States to rank first in address autocomplete, separated by semicolons,
-  # e.g. "DC;VA;MD"
+  # e.g. "CO", or "CO;WY" for more than one
   autocompletePreferStates: "REPLACE_ME: e.g. CO"
 
 checker:

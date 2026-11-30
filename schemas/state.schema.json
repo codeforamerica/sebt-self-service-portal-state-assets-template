@@ -17,8 +17,8 @@
       "additionalProperties": false,
       "required": ["name", "programName", "siteDisplayName", "portalMetadataDescription", "sealAlt"],
       "properties": {
-        "name": { "$ref": "#/$defs/text", "description": "Full state name, e.g. District of Columbia" },
-        "programName": { "$ref": "#/$defs/text", "description": "Program name used in copy, e.g. DC SUN Bucks" },
+        "name": { "$ref": "#/$defs/text", "description": "Full state name, e.g. Colorado" },
+        "programName": { "$ref": "#/$defs/text", "description": "Program name used in copy, e.g. Summer EBT" },
         "siteDisplayName": { "$ref": "#/$defs/text", "description": "Site name for page titles and link previews" },
         "portalMetadataDescription": { "$ref": "#/$defs/text", "description": "Meta description for search results and link previews" },
         "sealAlt": { "$ref": "#/$defs/text", "description": "Alt text for the footer seal" }
