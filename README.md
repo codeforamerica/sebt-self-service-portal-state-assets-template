@@ -5,7 +5,8 @@ America's [Summer EBT self-service portal][portal] and enrollment checker its
 own: design tokens, copy, styles, images and configuration.
 
 Every file starts with generic, unbranded defaults. A state changes what it
-needs and leaves the rest. Nothing here is specific to any one state.
+needs and leaves the rest. Nothing here is branded for any one state; a few
+comments name a state's setup as an example.
 
 ## How it fits together
 
@@ -34,10 +35,16 @@ The portal repository is the shared engine. A state's repository holds only
 the state's own files. The state's build workflow checks out the portal,
 builds it with those files, and deploys the result to the state's hosting.
 
-For now the generic defaults live in the portal repository:
-`design/shared.json` for tokens and `content/shared.csv` for copy, from
-[portal pull request 853][pr-853]. They may move to a repository of their own
-later.
+The generic defaults are coming to the portal repository in
+[portal pull request 853][pr-853], which isn't merged yet:
+
+- `packages/design-system/design/shared.json`, the generic theme. This
+  template's `tokens/` file is a copy of it.
+- `packages/design-system/content/shared.csv`, the generic copy. The pull
+  request adds the code that layers a state's copy over it, but the file
+  itself isn't written yet.
+
+They may move to a repository of their own later.
 
 ## Get started
 
@@ -91,11 +98,15 @@ otherwise.
 
 ### Copy
 
-`content/{state}.csv` lists only the strings this state changes. The portal
-fills in every other string from its generic copy.
+`content/{state}.csv` lists only the strings this state changes. Every other
+string comes from the portal's generic copy, `shared.csv`, once that exists
+(see [How it fits together](#how-it-fits-together)). Until then, a string with
+no row here has no text.
 
-- The first column, `Variable Name/Key`, names the string to replace. Keys
-  match the portal's copy files, ignoring capital letters and extra spaces.
+- The first column, `Variable Name/Key`, names the string to replace, using
+  the portal's key names, such as `S1 - Disclaimer - Title`. Keep the ` - `
+  between parts; capital letters and extra spaces within a part don't
+  matter.
 - Each language has its own column: `English Current`, `Español Current`, and
   `Amharic Current` for a state that offers Amharic. The languages offered
   are set by `supportedLanguages` in `state.yaml`.
@@ -118,8 +129,8 @@ for SVG files.
 ## Checks and builds
 
 - **Validate** (`.github/workflows/validate.yaml`) runs `npm run validate` on
-  every push and pull request. In the uninitialized template it checks
-  structure only.
+  pushes to `main` and on every pull request. In the uninitialized template
+  it checks structure only.
 - **Build and deploy** (`.github/workflows/build.yaml`) builds the portal and
   enrollment checker with this state's files and uploads the output. Its
   deploy job is a stub: fill in your hosting's steps, then set the repository

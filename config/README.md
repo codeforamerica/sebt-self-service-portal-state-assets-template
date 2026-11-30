@@ -13,7 +13,7 @@ the branding in the rest of the repository.
 
 | File                       | Configures                                 | Mirrors in the portal                                                |
 | -------------------------- | ------------------------------------------ | -------------------------------------------------------------------- |
-| `behavior.yaml`            | Sign-in method, card naming, address rules, checker flow | `state.ts` and `checkerStateConfig.ts` registries         |
+| `behavior.yaml`            | Sign-in method, card naming, address rules, checker flow | `state.ts` and, from portal PR 853, `checkerStateConfig.ts` |
 | `appsettings.example.json` | The .NET API: connector, sign-in, feature flags, outages, self-service rules | `appsettings.{state}.example.json`      |
 | `portal.env.example`       | The portal web app's environment           | `SEBT.Portal.Web/.env.example`                                       |
 | `checker.env.example`      | The enrollment checker's build environment | `SEBT.EnrollmentChecker.Web/.env.local.example`                      |
@@ -27,7 +27,9 @@ Never commit a secret to this repository: not in `.env` files, not in
 `appsettings`, not in workflow files.
 
 - In the `.env.example` files, secrets appear as names with empty values.
-  Validation fails if one of them has a value.
+  Validation fails if one of them has a value. Browser-facing keys, such as
+  `SMARTY_EMBEDDED_KEY` and the analytics keys, aren't secret and may have
+  values.
 - In `appsettings.example.json`, secret values are `SECRET_...` placeholders.
 - Set real values in the deployment's secret store (for example AWS Secrets
   Manager or GitHub Actions secrets) and pass them in as environment

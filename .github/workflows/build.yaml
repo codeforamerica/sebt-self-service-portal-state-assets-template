@@ -163,7 +163,9 @@ jobs:
       #   - Portal: a Node.js server. Run dist/portal/apps/portal/src/SEBT.Portal.Web/server.js
       #     in a container or app service, with the environment in config/portal.env.example.
       #   - Enrollment checker: static files. Upload dist/enrollment-checker to object
-      #     storage behind a CDN.
+      #     storage behind a CDN, with a config.js beside it that sets
+      #     window.__CHECKER_CONFIG__ (portal URL, apply URL, analytics keys). See
+      #     the checker's src/lib/client-config.ts in the portal.
       #   - The .NET API and this state's connector deploy separately.
       # Authenticate with your cloud through OIDC (no long-lived keys) and keep every
       # secret in this environment's secrets, never in the repository.

@@ -2,11 +2,11 @@
 #
 # Branding and identity for this state's SEBT portal and enrollment checker.
 # Every value marked REPLACE_ME, and every example.com link, must be replaced:
-# validation fails while any remain.
+# once scripts/init.sh has run, validation fails while any remain.
 #
 # How the portal behaves (sign-in method, card naming, address rules, the
-# checker's flow) is not set here. It stays in the portal's state registry,
-# because it depends on the state's backend connector.
+# checker's flow) is set in config/behavior.yaml instead, because it depends
+# on the state's backend connector and identity provider.
 
 # Lowercase state code. Set by scripts/init.sh; don't edit by hand.
 code: __STATE__
