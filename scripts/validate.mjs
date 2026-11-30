@@ -8,7 +8,7 @@
 // Usage: npm run validate
 
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
-import { dirname, join, relative } from 'node:path'
+import { dirname, isAbsolute, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import Ajv2020 from 'ajv/dist/2020.js'
@@ -94,20 +94,26 @@ for (const [path, href] of walkStrings(state.links, 'links')) {
 // tokens/{code}.json
 
 const tokensFile = `tokens/${code}.json`
-if (!existsSync(join(root, tokensFile))) {
+const tokensPath = pathInside(join(root, 'tokens'), `${code}.json`)
+if (!tokensPath) {
+  error('state.yaml', `code "${code}" doesn't name a file inside tokens/.`)
+} else if (!existsSync(tokensPath)) {
   error(tokensFile, 'Missing. The portal reads this exact file name.')
 } else {
-  checkTokens(tokensFile)
+  checkTokens(tokensFile, tokensPath)
 }
 
 // ---------------------------------------------------------------------------
 // content/{code}.csv
 
 const contentFile = `content/${code}.csv`
-if (!existsSync(join(root, contentFile))) {
+const contentPath = pathInside(join(root, 'content'), `${code}.csv`)
+if (!contentPath) {
+  error('state.yaml', `code "${code}" doesn't name a file inside content/.`)
+} else if (!existsSync(contentPath)) {
   error(contentFile, 'Missing. Keep the file even with no rows: the portal reads this exact file name.')
 } else {
-  checkContent(contentFile)
+  checkContent(contentFile, contentPath)
 }
 
 // ---------------------------------------------------------------------------
@@ -135,10 +141,10 @@ finish()
 
 // ===========================================================================
 
-function checkTokens(file) {
+function checkTokens(file, fullPath) {
   let tokens
   try {
-    tokens = JSON.parse(readFileSync(join(root, file), 'utf8'))
+    tokens = JSON.parse(readFileSync(fullPath, 'utf8'))
   } catch (e) {
     error(file, `Not valid JSON: ${e.message}`)
     return
@@ -189,8 +195,8 @@ function referencesIn(value) {
   return [...text.matchAll(/\{([^{}]+)\}/g)].map((m) => m[1])
 }
 
-function checkContent(file) {
-  const rows = parseCsv(readFileSync(join(root, file), 'utf8'))
+function checkContent(file, fullPath) {
+  const rows = parseCsv(readFileSync(fullPath, 'utf8'))
   if (rows.length === 0) {
     error(file, 'Missing the header row.')
     return
@@ -293,7 +299,11 @@ function checkImages() {
   ]
 
   for (const [path, file, size] of referenced) {
-    const full = join(imagesDir, file)
+    const full = pathInside(imagesDir, file)
+    if (!full) {
+      error('state.yaml', `${path} names "${file}", which isn't inside images/.`)
+      continue
+    }
     if (!existsSync(full)) {
       error('state.yaml', `${path} names images/${file}, which doesn't exist.`)
       continue
@@ -389,6 +399,17 @@ function checkAspectRatio(file, svg, { width, height }, path) {
   if (drift > 0.02) {
     warn(file, `${path} is ${width}×${height}, but the viewBox is ${vbWidth}×${vbHeight}, so the image will be stretched or padded.`)
   }
+}
+
+/**
+ * Resolves a path built from state.yaml values, or returns null when it would leave `base`.
+ * The schema already limits those values to safe characters; this check keeps every read
+ * inside the repository even if the schema or the order of checks changes.
+ */
+function pathInside(base, relPath) {
+  const full = resolve(base, relPath)
+  const rel = relative(base, full)
+  return rel && !rel.startsWith('..') && !isAbsolute(rel) ? full : null
 }
 
 function listFiles(dir) {
