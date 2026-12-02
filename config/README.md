@@ -13,7 +13,7 @@ the branding in the rest of the repository.
 
 | File                       | Configures                                 | Mirrors in the portal                                                |
 | -------------------------- | ------------------------------------------ | -------------------------------------------------------------------- |
-| `behavior.yaml`            | Sign-in method, card naming, address rules, checker flow | `state.ts` and, from portal PR 853, `checkerStateConfig.ts` |
+| `behavior.yaml`            | Sign-in method, card naming, address rules, checker flow | `state.ts` and, from portal PR 878, `checkerStateConfig.ts` |
 | `appsettings.example.json` | The .NET API: connector, sign-in, feature flags, outages, self-service rules | `appsettings.{state}.example.json`      |
 | `portal.env.example`       | The portal web app's environment           | `SEBT.Portal.Web/.env.example`                                       |
 | `checker.env.example`      | The enrollment checker's build environment | `SEBT.EnrollmentChecker.Web/.env.local.example`                      |

@@ -36,15 +36,17 @@ the state's own files. The state's build workflow checks out the portal,
 builds it with those files, and deploys the result to the state's hosting.
 
 The generic defaults are coming to the portal repository in
-[portal pull request 853][pr-853], which isn't merged yet:
+[portal pull request 878][pr-878], which isn't merged yet:
 
 - `packages/design-system/design/shared.json`, the generic theme. This
   template's `tokens/` file is a copy of it.
-- `packages/design-system/content/shared.csv`, the generic copy. The pull
-  request adds the code that layers a state's copy over it, but the file
-  itself isn't written yet.
+- `packages/design-system/content/shared.csv`, the generic copy, and the code
+  that layers a state's copy over it.
 
-They may move to a repository of their own later.
+They may move to a repository of their own later. The look they give follows
+the [state-agnostic design][figma-design] in Figma, and
+[portal pull request 880][pr-880] adds an unbranded demo state built from
+them.
 
 ## Get started
 
@@ -63,9 +65,10 @@ They may move to a repository of their own later.
     npm run validate
     ```
 
-1. Work through the list: names and links in `state.yaml`, the logo and seal
-   in `images/`, the example rows in `content/`, and the placeholders in
-   `config/`.
+1. Work through the list: names and links in `state.yaml`, the example rows
+   in `content/`, and the placeholders in `config/`. The logo in `images/`
+   starts as the Summer EBT logo; replace it only if the state's design
+   calls for its own.
 1. Ask Code for America to add the state code to the portal, if it isn't
    there yet. The build fails for a code the portal doesn't know.
 
@@ -76,7 +79,7 @@ They may move to a repository of their own later.
 | `tokens/{state}.json`   | Colors, fonts, buttons, spacing                            | Replaces the generic theme as a whole file       | Yes             |
 | `content/{state}.csv`   | Every piece of copy, in each language                      | Row by row: each row replaces one default string | Planned         |
 | `styles/_{state}.scss`  | Styles tokens can't express                                | Added after the shared styles                    | Planned         |
-| `images/`               | Logo, seal, icons, checker artwork                         | The logo and seal are required; icons are optional | Planned       |
+| `images/`               | Logo, seal, icons, checker artwork                         | The logo is required; everything else is optional | Planned        |
 | `state.yaml`            | Names, links, image sizes, a few utility classes           | Required for every state                         | Planned         |
 | `config/`               | Sign-in, behavior, feature flags, API settings, environment | See [`config/README.md`][config-readme]         | Planned         |
 
@@ -99,9 +102,9 @@ otherwise.
 ### Copy
 
 `content/{state}.csv` lists only the strings this state changes. Every other
-string comes from the portal's generic copy, `shared.csv`, once that exists
-(see [How it fits together](#how-it-fits-together)). Until then, a string with
-no row here has no text.
+string comes from the portal's generic copy, `shared.csv` (see
+[How it fits together](#how-it-fits-together)). Until that's merged, a string
+with no row here has no text.
 
 - The first column, `Variable Name/Key`, names the string to replace, using
   the portal's key names, such as `S1 - Disclaimer - Title`. Keep the ` - `
@@ -114,6 +117,8 @@ no row here has no text.
   blank. To go back to the default, delete the whole row.
 - `!N/A!` in the English column marks a string this state doesn't use. The
   portal leaves it out instead of using the default.
+- A `Status` column is optional. When the file has one, only rows whose
+  status starts with `Ready` are used, as in the content spreadsheet.
 
 The file starts with two example rows that explain these rules on the page
 where they appear. Validation fails until they're changed or deleted.
@@ -147,8 +152,10 @@ secrets or your cloud's secret store. [`config/README.md`][config-readme]
 lists the ones a deployment needs.
 
 [config-readme]: config/README.md
+[figma-design]: https://www.figma.com/design/RDzYgipvyD34fjrmG3Mkr5/ST-MM-DD-YY-%E2%9A%AA-Enrollment-Checker---Self-Service-Portal?node-id=118-15521
 [images-readme]: images/README.md
 [portal]: https://github.com/codeforamerica/sebt-self-service-portal
-[pr-853]: https://github.com/codeforamerica/sebt-self-service-portal/pull/853
+[pr-878]: https://github.com/codeforamerica/sebt-self-service-portal/pull/878
+[pr-880]: https://github.com/codeforamerica/sebt-self-service-portal/pull/880
 [tokens-studio]: https://tokens.studio/
 [weblate]: https://weblate.org/

@@ -14,14 +14,12 @@ code: __STATE__
 identity:
   # Full state name, e.g. "Colorado"
   name: "REPLACE_ME: state name"
-  # Program name used in copy, e.g. "Summer EBT"
+  # Program name used in copy, e.g. "Summer EBT (SUN Bucks)"
   programName: "REPLACE_ME: program name"
   # Site name for page titles and link previews, e.g. "Colorado Summer EBT"
   siteDisplayName: "REPLACE_ME: site name"
   # Meta description for search results and link previews
   portalMetadataDescription: "REPLACE_ME: one-sentence description of the portal"
-  # Alt text for the seal in the footer
-  sealAlt: "REPLACE_ME: seal description"
 
 # Languages offered in the language selector. Each one needs a matching
 # "<Language> Current" column in content/__STATE__.csv: en = English,
@@ -49,29 +47,34 @@ links:
 presentation:
   actionButtonBg: bg-primary
   actionButtonText: text-white
-  pageTitleText: text-ink
+  pageTitleText: text-primary
   # Maintenance page buttons: "row" (side by side) or "stacked"
   maintenanceActionLayout: row
 
 assets:
   # Width and height must match each SVG's viewBox.
+  # Header logo. It starts as the Summer EBT logo from the state-agnostic
+  # design; keep it or replace it with the state's own.
   logo:
     file: logo.svg
-    width: 160
-    height: 40
-  seal:
-    file: seal.svg
-    width: 120
-    height: 48
+    width: 287
+    height: 33
+  # Optional: a seal in the footer. The state-agnostic design has none.
+  # seal:
+  #   file: seal.svg
+  #   width: 120
+  #   height: 48
+  #   alt: "Seal of the State of Colorado"
   # Optional: replace a shared icon with a file in images/icons/.
   # icons:
   #   translate: icons/translate.svg
   #   faqs: icons/faqs.svg
   #   contact: icons/contact.svg
-  # Optional: enrollment checker artwork from images/checker/. A slot left
-  # out shows no image.
-  # checker:
-  #   landingLogo: checker/landing-logo.svg
+  # Enrollment checker artwork from images/checker/. Every slot is optional;
+  # a slot left out shows no image. landingLogo starts as the Summer EBT logo
+  # above the landing page heading, as in the state-agnostic design.
+  checker:
+    landingLogo: checker/landing-logo.svg
   #   formCard: checker/icon-form-card.svg
   #   reviewCard: checker/icon-review-card.svg
   #   resultsEnrolled: checker/icon-checkmark-card.svg

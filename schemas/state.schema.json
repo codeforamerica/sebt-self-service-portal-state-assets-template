@@ -15,13 +15,12 @@
     "identity": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["name", "programName", "siteDisplayName", "portalMetadataDescription", "sealAlt"],
+      "required": ["name", "programName", "siteDisplayName", "portalMetadataDescription"],
       "properties": {
         "name": { "$ref": "#/$defs/text", "description": "Full state name, e.g. Colorado" },
-        "programName": { "$ref": "#/$defs/text", "description": "Program name used in copy, e.g. Summer EBT" },
+        "programName": { "$ref": "#/$defs/text", "description": "Program name used in copy, e.g. Summer EBT (SUN Bucks)" },
         "siteDisplayName": { "$ref": "#/$defs/text", "description": "Site name for page titles and link previews" },
-        "portalMetadataDescription": { "$ref": "#/$defs/text", "description": "Meta description for search results and link previews" },
-        "sealAlt": { "$ref": "#/$defs/text", "description": "Alt text for the footer seal" }
+        "portalMetadataDescription": { "$ref": "#/$defs/text", "description": "Meta description for search results and link previews" }
       }
     },
     "supportedLanguages": {
@@ -90,10 +89,21 @@
     "assets": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["logo", "seal"],
+      "required": ["logo"],
       "properties": {
-        "logo": { "$ref": "#/$defs/sizedImage" },
-        "seal": { "$ref": "#/$defs/sizedImage" },
+        "logo": { "$ref": "#/$defs/sizedImage", "description": "Header logo" },
+        "seal": {
+          "description": "Optional: footer seal. Leave it out when the state's design has none.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["file", "width", "height", "alt"],
+          "properties": {
+            "file": { "$ref": "#/$defs/imagePath" },
+            "width": { "type": "integer", "minimum": 1 },
+            "height": { "type": "integer", "minimum": 1 },
+            "alt": { "$ref": "#/$defs/text", "description": "Alt text naming the government the seal represents" }
+          }
+        },
         "icons": {
           "type": "object",
           "additionalProperties": false,

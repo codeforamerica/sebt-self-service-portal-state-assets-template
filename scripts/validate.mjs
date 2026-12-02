@@ -296,7 +296,7 @@ function checkImages() {
   const imagesDir = join(root, 'images')
   const referenced = [
     ['assets.logo', state.assets.logo.file, state.assets.logo],
-    ['assets.seal', state.assets.seal.file, state.assets.seal],
+    ...(state.assets.seal ? [['assets.seal', state.assets.seal.file, state.assets.seal]] : []),
     ...Object.entries(state.assets.icons ?? {}).map(([k, f]) => [`assets.icons.${k}`, f]),
     ...Object.entries(state.assets.checker ?? {}).map(([k, f]) => [`assets.checker.${k}`, f])
   ]
@@ -436,7 +436,8 @@ function finish() {
   const print = (level, { file, message }) =>
     console.log(annotate ? `::${level} file=${file}::${message}` : `${level.toUpperCase()}  ${file}: ${message}`)
 
-  if (state && !initialized) {
+  // Read state.code here, not `initialized`: finish() can run before that's set.
+  if (state?.code === TEMPLATE_CODE) {
     console.log('Uninitialized template: checking structure only. Run scripts/init.sh <state-code> first.\n')
   }
   warnings.forEach((w) => print('warning', w))
