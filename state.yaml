@@ -21,9 +21,9 @@ identity:
   # Meta description for search results and link previews
   portalMetadataDescription: "REPLACE_ME: one-sentence description of the portal"
 
-# Languages offered in the language selector. Each one needs a matching
-# "<Language> Current" column in content/__STATE__.csv: en = English,
-# es = Español, am = Amharic.
+# Languages offered in the language selector: en = English, es = Español,
+# am = Amharic. Each language's copy changes go in content/, in a file named
+# for its code (en.csv, es.csv, am.csv).
 supportedLanguages: [en, es]
 
 links:

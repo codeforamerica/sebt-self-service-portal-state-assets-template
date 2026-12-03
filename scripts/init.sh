@@ -39,7 +39,6 @@ fill_in() {
 }
 
 move "tokens/__STATE__.json" "tokens/${code}.json"
-move "content/__STATE__.csv" "content/${code}.csv"
 move "styles/___STATE__.scss" "styles/_${code}.scss"
 
 fill_in state.yaml
@@ -54,7 +53,7 @@ Initialized for state "${code}".
 Next:
   1. Replace every REPLACE_ME value and example.com link in state.yaml and config/.
   2. Keep the Summer EBT logo in images/ or replace it; add a seal if your design has one.
-  3. Change tokens/${code}.json and content/${code}.csv as your design and copy need.
+  3. Change tokens/${code}.json and the files in content/ as your design and copy need.
   4. Set config/behavior.yaml to match your connector and sign-in provider.
   5. Run: npm ci && npm run validate
 EOF

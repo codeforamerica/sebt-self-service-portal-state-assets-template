@@ -1,0 +1,3 @@
+source,target
+S1 - Disclaimer - Title,"EXAMPLE: This copy overrides default copy in the SEBT portal. Delete this row and its row in es.csv to see the default copy, or change this text to keep your own."
+S2 - Portal Dashboard - Profile Table - Heading Address,"EXAMPLE: Each language has its own file. This row changes the English text only. In es.csv this string's text is empty, so Spanish keeps the default. To go back to the default, delete this row here and in es.csv."

@@ -47,8 +47,8 @@ const PUBLIC_ENV_NAMES = new Set(['AMPLITUDE_API_KEY', 'MIXPANEL_TOKEN', 'SMARTY
 // USWDS color names a token may refer to without defining them in the file.
 const USWDS_BUILT_INS = new Set(['white', 'black', 'transparent'])
 
-// The portal's content loader finds each language column by these header fragments.
-const LANGUAGE_COLUMNS = { en: 'english current', es: 'español current', am: 'amharic current' }
+// Languages the portal supports, by the code that names each content/{code}.csv.
+const LANGUAGE_NAMES = { en: 'English', es: 'Spanish', am: 'Amharic' }
 
 const errors = []
 const warnings = []
@@ -107,16 +107,29 @@ if (!tokensPath) {
 }
 
 // ---------------------------------------------------------------------------
-// content/{code}.csv
+// content/{language}.csv: one file per language, in the CSV format Weblate reads and writes
 
-const contentFile = `content/${code}.csv`
-const contentPath = pathInside(join(root, 'content'), `${code}.csv`)
-if (!contentPath) {
-  error('state.yaml', `code "${code}" doesn't name a file inside content/.`)
-} else if (!existsSync(contentPath)) {
-  error(contentFile, 'Missing. Keep the file even with no rows: the portal reads this exact file name.')
-} else {
-  checkContent(contentFile, contentPath)
+const contentDir = join(root, 'content')
+const contentFiles = existsSync(contentDir)
+  ? readdirSync(contentDir).filter((f) => f.endsWith('.csv'))
+  : []
+// Weblate takes the list of strings from en.csv, so other languages are checked against it.
+const englishKeys = new Set()
+if (!contentFiles.includes('en.csv')) {
+  error('content/en.csv', 'Missing. Weblate uses it as the base file: keep it, even with no rows.')
+}
+for (const name of [...contentFiles].sort((a, b) => (a === 'en.csv' ? -1 : b === 'en.csv' ? 1 : a.localeCompare(b)))) {
+  const file = `content/${name}`
+  const lang = name.slice(0, -'.csv'.length)
+  if (!(lang in LANGUAGE_NAMES)) {
+    const names = Object.keys(LANGUAGE_NAMES).map((l) => `${l}.csv`).join(', ')
+    error(file, `Not a language the portal supports. Name each file after its language: ${names}.`)
+    continue
+  }
+  if (!state.supportedLanguages.includes(lang)) {
+    warn(file, `state.yaml doesn't offer "${lang}", so this file is never shown.`)
+  }
+  checkContent(file, join(contentDir, name), lang)
 }
 
 // ---------------------------------------------------------------------------
@@ -198,39 +211,24 @@ function referencesIn(value) {
   return [...text.matchAll(/\{([^{}]+)\}/g)].map((m) => m[1])
 }
 
-function checkContent(file, fullPath) {
+// Each file is Weblate's monolingual "CSV file" format: a "source,target" header, then one
+// row per string with its key in source and its text in target. An empty target means the
+// string isn't translated in this file, so the portal's default shows.
+function checkContent(file, fullPath, lang) {
   const rows = parseCsv(readFileSync(fullPath, 'utf8'))
-  if (rows.length === 0) {
-    error(file, 'Missing the header row.')
+  const header = (rows[0] ?? []).map((h) => h.trim().toLowerCase())
+  if (header.length !== 2 || header[0] !== 'source' || header[1] !== 'target') {
+    error(file, 'The first row must be the header "source,target": the key, then the text.')
     return
-  }
-
-  const header = rows[0].map((h) => h.toLowerCase())
-  const keyCol = header.findIndex((h) => h.includes('variable name') || h.includes('content'))
-  if (keyCol === -1) {
-    error(file, 'The header needs a key column named "Variable Name/Key".')
-    return
-  }
-
-  const langCols = {}
-  for (const [lang, fragment] of Object.entries(LANGUAGE_COLUMNS)) {
-    langCols[lang] = header.findIndex((h) => h.includes(fragment))
-  }
-  for (const lang of state.supportedLanguages) {
-    if (langCols[lang] === -1) {
-      error(file, `state.yaml offers "${lang}", but the header has no "${LANGUAGE_COLUMNS[lang]}" column.`)
-    }
-  }
-  for (const [lang, col] of Object.entries(langCols)) {
-    if (col !== -1 && !state.supportedLanguages.includes(lang)) {
-      warn(file, `Has a "${rows[0][col]}" column, but state.yaml doesn't offer "${lang}", so it's never shown.`)
-    }
   }
 
   const seen = new Map()
   rows.slice(1).forEach((row, i) => {
     const line = `row ${i + 2}`
-    const key = (row[keyCol] ?? '').trim()
+    const key = (row[0] ?? '').trim()
+    if (row.length > 2) {
+      error(file, `${line} has more than two fields. Put text that contains a comma in double quotes.`)
+    }
     if (!key) {
       error(file, `${line} has text but no key.`)
       return
@@ -242,15 +240,13 @@ function checkContent(file, fullPath) {
     }
     seen.set(normalized, i + 2)
 
-    if (row.some((cell) => /^(EXAMPLE|EJEMPLO):/.test(cell.trim()))) {
-      mustReplace(file, `${line} ("${key}") is a template example. Change its text or delete the row.`)
-      return
+    if (lang === 'en') {
+      englishKeys.add(normalized)
+    } else if (!englishKeys.has(normalized)) {
+      warn(file, `${line} ("${key}") isn't in content/en.csv. Weblate takes its strings from en.csv, so add it there too.`)
     }
-    for (const lang of state.supportedLanguages) {
-      const col = langCols[lang]
-      if (col !== -1 && !(row[col] ?? '').trim()) {
-        warn(file, `${line} ("${key}") has no ${lang} text, so that language shows blank instead of the default.`)
-      }
+    if (/^(EXAMPLE|EJEMPLO):/.test((row[1] ?? '').trim())) {
+      mustReplace(file, `${line} ("${key}") is a template example. Change its text or delete the row.`)
     }
   })
 }

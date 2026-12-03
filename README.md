@@ -74,14 +74,14 @@ them.
 
 ## What's here
 
-| Path                    | What it controls                                           | How it overrides the defaults                    | Portal reads it |
-| ----------------------- | ---------------------------------------------------------- | ------------------------------------------------ | --------------- |
-| `tokens/{state}.json`   | Colors, fonts, buttons, spacing                            | Replaces the generic theme as a whole file       | Yes             |
-| `content/{state}.csv`   | Every piece of copy, in each language                      | Row by row: each row replaces one default string | Planned         |
-| `styles/_{state}.scss`  | Styles tokens can't express                                | Added after the shared styles                    | Planned         |
-| `images/`               | Logo, seal, icons, checker artwork                         | The logo is required; everything else is optional | Planned        |
-| `state.yaml`            | Names, links, image sizes, a few utility classes           | Required for every state                         | Planned         |
-| `config/`               | Sign-in, behavior, feature flags, API settings, environment | See [`config/README.md`][config-readme]         | Planned         |
+| Path                     | What it controls                                            | How it overrides the defaults                     | Portal reads it |
+| ------------------------ | ----------------------------------------------------------- | ------------------------------------------------- | --------------- |
+| `tokens/{state}.json`    | Colors, fonts, buttons, spacing                             | Replaces the generic theme as a whole file        | Yes             |
+| `content/{language}.csv` | Every piece of copy, one file per language                  | Row by row: each row replaces one default string  | Planned         |
+| `styles/_{state}.scss`   | Styles tokens can't express                                 | Added after the shared styles                     | Planned         |
+| `images/`                | Logo, seal, icons, checker artwork                          | The logo is required; everything else is optional | Planned         |
+| `state.yaml`             | Names, links, image sizes, a few utility classes            | Required for every state                          | Planned         |
+| `config/`                | Sign-in, behavior, feature flags, API settings, environment | See [`config/README.md`][config-readme]           | Planned         |
 
 "Planned" means the file has its final shape, but the portal needs a change
 to load it from this repository. Until then, copy those values into the
@@ -101,30 +101,40 @@ otherwise.
 
 ### Copy
 
-`content/{state}.csv` lists only the strings this state changes. Every other
-string comes from the portal's generic copy, `shared.csv` (see
+`content/` holds one file per language: `en.csv`, `es.csv`, and `am.csv` for
+a state that offers Amharic. Each lists only the strings this state changes.
+Every other string comes from the portal's generic copy, `shared.csv` (see
 [How it fits together](#how-it-fits-together)). Until that's merged, a string
 with no row here has no text.
 
-- The first column, `Variable Name/Key`, names the string to replace, using
-  the portal's key names, such as `S1 - Disclaimer - Title`. Keep the ` - `
-  between parts; capital letters and extra spaces within a part don't
-  matter.
-- Each language has its own column: `English Current`, `Español Current`, and
-  `Amharic Current` for a state that offers Amharic. The languages offered
-  are set by `supportedLanguages` in `state.yaml`.
-- A row replaces the default in every language, even where its cell is
-  blank. To go back to the default, delete the whole row.
-- `!N/A!` in the English column marks a string this state doesn't use. The
-  portal leaves it out instead of using the default.
-- A `Status` column is optional. When the file has one, only rows whose
-  status starts with `Ready` are used, as in the content spreadsheet.
+- Each file starts with the header `source,target`. In each row, `source`
+  is the key and `target` is the text.
+- The key names the string to replace, using the portal's key names, such as
+  `S1 - Disclaimer - Title`. Keep the ` - ` between parts; capital letters
+  and extra spaces within a part don't matter.
+- A row with text replaces the default in that language only.
+- A row with empty text isn't translated yet, so that language shows the
+  default. Weblate writes untranslated strings this way.
+- `en.csv` lists every string this state changes, in any language. To change
+  only the Spanish, add the string to `en.csv` with the default English text.
+- `!N/A!` as the English text marks a string this state doesn't use. The
+  portal leaves it out instead of using the default. In another language,
+  `!N/A!` leaves the string out of that language only.
 
-The file starts with two example rows that explain these rules on the page
-where they appear. Validation fails until they're changed or deleted.
+The files start with two example strings that explain these rules on the
+page where they appear. Validation fails until they're changed or deleted.
 
-[Weblate][weblate] will manage this file: translators edit copy there, and
-Weblate opens pull requests here.
+[Weblate][weblate] will manage these files: translators edit copy there, and
+Weblate opens pull requests here. Set up its component with:
+
+- **File format:** CSV file
+- **File mask:** `content/*.csv`
+- **Monolingual base language file:** `content/en.csv`
+
+The portal's build doesn't read these files yet. Its content merge in
+[portal pull request 878][pr-878] reads one file with a column per language,
+so it needs a change to read one file per language and to treat empty text
+as the default.
 
 ### Images
 
