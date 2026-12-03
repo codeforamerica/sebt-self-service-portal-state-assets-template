@@ -7,7 +7,7 @@
 //
 // Usage: npm run validate
 
-import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync, realpathSync, statSync } from 'node:fs'
 import { dirname, isAbsolute, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -15,6 +15,8 @@ import Ajv2020 from 'ajv/dist/2020.js'
 import { parse as parseYaml } from 'yaml'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
+// The repository's real location, for comparing with where a file's symbolic links lead
+const realRoot = realpathSync(root)
 const TEMPLATE_CODE = '__STATE__'
 const MAX_SVG_BYTES = 200 * 1024
 
@@ -60,7 +62,9 @@ const warn = (file, message) => warnings.push({ file, message })
 
 let state
 try {
-  state = parseYaml(readFileSync(join(root, 'state.yaml'), 'utf8'))
+  const text = readRepoFile('state.yaml', join(root, 'state.yaml'))
+  if (text === null) finish()
+  state = parseYaml(text)
 } catch (e) {
   error('state.yaml', `Could not read state.yaml: ${e.message}`)
   finish()
@@ -158,9 +162,11 @@ finish()
 // ===========================================================================
 
 function checkTokens(file, fullPath) {
+  const text = readRepoFile(file, fullPath)
+  if (text === null) return
   let tokens
   try {
-    tokens = JSON.parse(readFileSync(fullPath, 'utf8'))
+    tokens = JSON.parse(text)
   } catch (e) {
     error(file, `Not valid JSON: ${e.message}`)
     return
@@ -215,7 +221,9 @@ function referencesIn(value) {
 // row per string with its key in source and its text in target. An empty target means the
 // string isn't translated in this file, so the portal's default shows.
 function checkContent(file, fullPath, lang) {
-  const rows = parseCsv(readFileSync(fullPath, 'utf8'))
+  const text = readRepoFile(file, fullPath)
+  if (text === null) return
+  const rows = parseCsv(text)
   const header = (rows[0] ?? []).map((h) => h.trim().toLowerCase())
   if (header.length !== 2 || header[0] !== 'source' || header[1] !== 'target') {
     error(file, 'The first row must be the header "source,target": the key, then the text.')
@@ -307,7 +315,10 @@ function checkImages() {
       error('state.yaml', `${path} names images/${file}, which doesn't exist.`)
       continue
     }
-    if (size) checkAspectRatio(`images/${file}`, readFileSync(full, 'utf8'), size, path)
+    if (size) {
+      const svg = readRepoFile(`images/${file}`, full)
+      if (svg !== null) checkAspectRatio(`images/${file}`, svg, size, path)
+    }
   }
 
   for (const full of listFiles(imagesDir)) {
@@ -318,10 +329,11 @@ function checkImages() {
       }
       continue
     }
+    const svg = readRepoFile(file, full)
+    if (svg === null) continue
     if (statSync(full).size > MAX_SVG_BYTES) {
       error(file, `Larger than ${MAX_SVG_BYTES / 1024} KB. Optimize it (for example with SVGO).`)
     }
-    const svg = readFileSync(full, 'utf8')
     if (/<script[\s>]/i.test(svg)) error(file, 'Contains a <script> element.')
     if (/\son[a-z]+\s*=/i.test(svg)) error(file, 'Contains an event handler attribute (on...=).')
     if (/(?:xlink:)?href\s*=\s*["'](?:https?:)?\/\//i.test(svg)) {
@@ -336,10 +348,13 @@ function checkImages() {
 function checkConfig() {
   const behaviorFile = 'config/behavior.yaml'
   let behavior
-  try {
-    behavior = parseYaml(readFileSync(join(root, behaviorFile), 'utf8'))
-  } catch (e) {
-    error(behaviorFile, `Could not read it: ${e.message}`)
+  const behaviorText = readRepoFile(behaviorFile, join(root, behaviorFile))
+  if (behaviorText !== null) {
+    try {
+      behavior = parseYaml(behaviorText)
+    } catch (e) {
+      error(behaviorFile, `Could not read it: ${e.message}`)
+    }
   }
   if (behavior !== undefined) {
     const behaviorSchema = JSON.parse(readFileSync(join(root, 'schemas/behavior.schema.json'), 'utf8'))
@@ -355,7 +370,7 @@ function checkConfig() {
 
   const appsettingsFile = 'config/appsettings.example.json'
   if (existsSync(join(root, appsettingsFile))) {
-    readFileSync(join(root, appsettingsFile), 'utf8')
+    ;(readRepoFile(appsettingsFile, join(root, appsettingsFile)) ?? '')
       .split('\n')
       .forEach((line, i) => {
         if (!line.trim().startsWith('//') && line.includes('REPLACE_ME')) {
@@ -368,7 +383,7 @@ function checkConfig() {
   for (const name of ['portal.env.example', 'checker.env.example']) {
     const file = `config/${name}`
     if (!existsSync(join(root, file))) continue
-    readFileSync(join(root, file), 'utf8')
+    ;(readRepoFile(file, join(root, file)) ?? '')
       .split('\n')
       .forEach((line, i) => {
         const match = line.match(/^\s*([A-Z0-9_]+)\s*=\s*(.*)$/)
@@ -380,7 +395,7 @@ function checkConfig() {
 
   if (initialized) {
     for (const full of listFiles(join(root, 'config'))) {
-      if (readFileSync(full, 'utf8').includes(TEMPLATE_CODE)) {
+      if ((readRepoFile(relative(root, full), full) ?? '').includes(TEMPLATE_CODE)) {
         error(relative(root, full), `Still contains ${TEMPLATE_CODE}. Replace it with "${code}".`)
       }
     }
@@ -409,6 +424,31 @@ function pathInside(base, relPath) {
   const full = resolve(base, relPath)
   const rel = relative(base, full)
   return rel && !rel.startsWith('..') && !isAbsolute(rel) ? full : null
+}
+
+/**
+ * Reads a file of this repository. Every read of a state's files goes through here, so a
+ * path or a committed symbolic link can never lead outside the repository. Refuses anything
+ * that resolves outside it or isn't a regular file, reports why, and returns null.
+ */
+function readRepoFile(file, fullPath) {
+  let real
+  try {
+    real = realpathSync(fullPath)
+  } catch (e) {
+    error(file, `Could not read it: ${e.message}`)
+    return null
+  }
+  const rel = relative(realRoot, real)
+  if (!rel || rel.startsWith('..') || isAbsolute(rel)) {
+    error(file, 'Leads outside this repository, probably through a symbolic link. Commit the file itself.')
+    return null
+  }
+  if (!statSync(real).isFile()) {
+    error(file, 'Not a regular file.')
+    return null
+  }
+  return readFileSync(real, 'utf8')
 }
 
 function listFiles(dir) {
