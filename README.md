@@ -130,6 +130,9 @@ Weblate opens pull requests here. Set up its component with:
 - **File format:** CSV file
 - **File mask:** `content/*.csv`
 - **Monolingual base language file:** `content/en.csv`
+- **Template for new translations:** `content/en.csv`
+- **Language filter:** `^(en|es|am)$`, the languages the portal supports.
+  Keep it in step with `LANGUAGE_NAMES` in `scripts/validate.mjs`.
 
 The portal's build doesn't read these files yet. Its content merge in
 [portal pull request 878][pr-878] reads one file with a column per language,

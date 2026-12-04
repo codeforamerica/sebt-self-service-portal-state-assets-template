@@ -371,7 +371,7 @@ function checkConfig() {
   const appsettingsFile = 'config/appsettings.example.json'
   if (existsSync(join(root, appsettingsFile))) {
     ;(readRepoFile(appsettingsFile, join(root, appsettingsFile)) ?? '')
-      .split('\n')
+      .split(/\r?\n/)
       .forEach((line, i) => {
         if (!line.trim().startsWith('//') && line.includes('REPLACE_ME')) {
           mustReplace(appsettingsFile, `Line ${i + 1} still has a REPLACE_ME placeholder.`)
@@ -383,8 +383,9 @@ function checkConfig() {
   for (const name of ['portal.env.example', 'checker.env.example']) {
     const file = `config/${name}`
     if (!existsSync(join(root, file))) continue
+    // Split on CRLF too: a trailing \r stops `(.*)$` from matching, so the secret would pass.
     ;(readRepoFile(file, join(root, file)) ?? '')
-      .split('\n')
+      .split(/\r?\n/)
       .forEach((line, i) => {
         const match = line.match(/^\s*([A-Z0-9_]+)\s*=\s*(.*)$/)
         if (match && SECRET_ENV_NAME.test(match[1]) && !PUBLIC_ENV_NAMES.has(match[1]) && match[2].trim()) {
