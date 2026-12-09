@@ -1,0 +1,83 @@
+# yaml-language-server: $schema=./schemas/state.schema.json
+#
+# Branding and identity for this state's SEBT portal and enrollment checker.
+# Every value marked REPLACE_ME, and every example.com link, must be replaced:
+# once scripts/init.sh has run, validation fails while any remain.
+#
+# How the portal behaves (sign-in method, card naming, address rules, the
+# checker's flow) is set in config/behavior.yaml instead, because it depends
+# on the state's backend connector and identity provider.
+
+# Lowercase state code. Set by scripts/init.sh; don't edit by hand.
+code: __STATE__
+
+identity:
+  # Full state name, e.g. "Colorado"
+  name: "REPLACE_ME: state name"
+  # Program name used in copy, e.g. "Summer EBT (SUN Bucks)"
+  programName: "REPLACE_ME: program name"
+  # Site name for page titles and link previews, e.g. "Colorado Summer EBT"
+  siteDisplayName: "REPLACE_ME: site name"
+  # Meta description for search results and link previews
+  portalMetadataDescription: "REPLACE_ME: one-sentence description of the portal"
+
+# Languages offered in the language selector: en = English, es = Español,
+# am = Amharic. Each language's copy changes go in content/, in a file named
+# for its code (en.csv, es.csv, am.csv).
+supportedLanguages: [en, es]
+
+links:
+  footer:
+    publicNotifications: https://example.com/replace-me/public-notifications
+    accessibility: https://example.com/replace-me/accessibility
+    privacyAndSecurity: https://example.com/replace-me/privacy
+    googleTranslateDisclaimer: https://example.com/replace-me/translate-disclaimer
+    about: https://example.com/replace-me/about
+    termsAndConditions: https://example.com/replace-me/terms
+  help:
+    faqs: https://example.com/replace-me/faqs
+    contactUs: https://example.com/replace-me/contact
+    # The state's main SEBT website; shown as-is on the maintenance page
+    sebtMainSite: https://example.com/replace-me
+  external:
+    contactUsAssistance: https://example.com/replace-me/contact
+
+# Utility classes for a few elements that tokens don't reach. The defaults
+# match the shared theme; change them only when a design calls for it.
+presentation:
+  actionButtonBg: bg-primary
+  actionButtonText: text-white
+  pageTitleText: text-primary
+  # Maintenance page buttons: "row" (side by side) or "stacked"
+  maintenanceActionLayout: row
+
+assets:
+  # Width and height must match each SVG's viewBox.
+  # Header logo. It starts as the Summer EBT logo from the state-agnostic
+  # design; keep it or replace it with the state's own.
+  logo:
+    file: logo.svg
+    width: 287
+    height: 33
+  # Optional: a seal in the footer. The state-agnostic design has none.
+  # seal:
+  #   file: seal.svg
+  #   width: 120
+  #   height: 48
+  #   alt: "Seal of the State of Colorado"
+  # Optional: replace a shared icon with a file in images/icons/.
+  # icons:
+  #   translate: icons/translate.svg
+  #   faqs: icons/faqs.svg
+  #   contact: icons/contact.svg
+  # Enrollment checker artwork from images/checker/. Every slot is optional;
+  # a slot left out shows no image. landingLogo starts as the Summer EBT logo
+  # above the landing page heading, as in the state-agnostic design.
+  checker:
+    landingLogo: checker/landing-logo.svg
+  #   formCard: checker/icon-form-card.svg
+  #   reviewCard: checker/icon-review-card.svg
+  #   resultsEnrolled: checker/icon-checkmark-card.svg
+  #   resultsNotEnrolled: checker/icon-review-card.svg
+  #   resultsNotEnrolledClosed: checker/icon-alert-card.svg
+  #   errorCard: checker/icon-alert-card.svg

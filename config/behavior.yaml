@@ -1,0 +1,56 @@
+# yaml-language-server: $schema=../schemas/behavior.schema.json
+#
+# How the portal and enrollment checker behave for this state. These choices
+# depend on the state's backend connector and identity provider, so change
+# them together with whoever maintains those.
+#
+# Planned: the portal doesn't read this file yet. Its values mirror the
+# portal's state registry (packages/design-system/src/lib/state.ts and the
+# checker's checkerStateConfig.ts) so the portal can load them later.
+
+# How a guardian signs in: "oidc" (the state's identity provider) or "otp"
+# (a one-time code by email). "oidc" also turns on the identity-proofing
+# step-up. appsettings.example.json shows the settings for "oidc".
+loginMode: "REPLACE_ME: oidc or otp"
+
+# How the portal names an EBT card: "childName" or "cardLastFour".
+cardIdentifier: childName
+
+# true when benefits can load onto an existing SNAP or TANF card. Turns on
+# the co-loaded information screens.
+hasCoLoadedBenefits: false
+
+# Shows a "please wait" screen while sign-in or household data is loading.
+showLoadingInterstitial: true
+
+address:
+  # City and USPS state code pre-filled on an empty address form
+  defaultCity: ""
+  defaultState: "REPLACE_ME: USPS state code, e.g. CO"
+  # Shows a hint under the first street line
+  showStreetAddressHint: false
+  # What the address-not-found screen offers besides editing:
+  # "useEnteredAddress" or "contactUs"
+  notFoundAction: useEnteredAddress
+  # Shows a notice that the suggested address uses USPS abbreviations
+  showAbbreviatedNotice: false
+  # States to rank first in address autocomplete, separated by semicolons,
+  # e.g. "CO", or "CO;WY" for more than one
+  autocompletePreferStates: "REPLACE_ME: e.g. CO"
+
+checker:
+  flow:
+    # true: collect every child, confirm them on a review page, then submit.
+    # false: submit one child at a time from the form, with a way to start
+    # another check from the results.
+    useReviewStep: true
+    # true: a check that finds no record at all gets its own result. Set
+    # false when the backend can't tell "no match" from "found, not enrolled".
+    distinguishNoResults: true
+    # "household": one heading, each child listed under their result.
+    # "singleOutcome": one child per check, the result is the heading.
+    resultsLayout: household
+  landing:
+    # Puts the eligibility explanation in an accordion. Needs an
+    # "S1 - Landing Page - Accordion Title" row in the copy.
+    useAccordion: false
