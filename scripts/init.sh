@@ -54,6 +54,7 @@ Next:
   1. Replace every REPLACE_ME value and example.com link in state.yaml and config/.
   2. Keep the Summer EBT logo in images/ or replace it; add a seal if your design has one.
   3. Change tokens/${code}.json and the files in content/ as your design and copy need.
-  4. Set config/behavior.yaml to match your connector and sign-in provider.
+  4. Map your backend in config/state-backend.yaml, and set config/behavior.yaml
+     to match your backend and sign-in provider.
   5. Run: npm ci && npm run validate
 EOF

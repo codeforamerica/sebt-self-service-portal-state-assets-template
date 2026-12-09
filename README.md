@@ -74,14 +74,15 @@ them.
 
 ## What's here
 
-| Path                     | What it controls                                            | How it overrides the defaults                     | Portal reads it |
-| ------------------------ | ----------------------------------------------------------- | ------------------------------------------------- | --------------- |
-| `tokens/{state}.json`    | Colors, fonts, buttons, spacing                             | Replaces the generic theme as a whole file        | Yes             |
-| `content/{language}.csv` | Every piece of copy, one file per language                  | Row by row: each row replaces one default string  | Planned         |
-| `styles/_{state}.scss`   | Styles tokens can't express                                 | Added after the shared styles                     | Planned         |
-| `images/`                | Logo, seal, icons, checker artwork                          | The logo is required; everything else is optional | Planned         |
-| `state.yaml`             | Names, links, image sizes, a few utility classes            | Required for every state                          | Planned         |
-| `config/`                | Sign-in, behavior, feature flags, API settings, environment | See [`config/README.md`][config-readme]           | Planned         |
+| Path                        | What it controls                                            | How it overrides the defaults                     | Portal reads it                   |
+| --------------------------- | ----------------------------------------------------------- | ------------------------------------------------- | --------------------------------- |
+| `tokens/{state}.json`       | Colors, fonts, buttons, spacing                             | Replaces the generic theme as a whole file        | Yes                               |
+| `content/{language}.csv`    | Every piece of copy, one file per language                  | Row by row: each row replaces one default string  | Planned                           |
+| `styles/_{state}.scss`      | Styles tokens can't express                                 | Added after the shared styles                     | Planned                           |
+| `images/`                   | Logo, seal, icons, checker artwork                          | The logo is required; everything else is optional | Planned                           |
+| `state.yaml`                | Names, links, image sizes, a few utility classes            | Required for every state                          | Planned                           |
+| `config/`                   | Sign-in, behavior, feature flags, API settings, environment | See [`config/README.md`][config-readme]           | Planned                           |
+| `config/state-backend.yaml` | How the API reaches the state's backend                     | Replaces a per-state connector                    | Yes, at `StateBackend:ConfigPath` |
 
 "Planned" means the file has its final shape, but the portal needs a change
 to load it from this repository. Until then, copy those values into the
@@ -150,10 +151,11 @@ for SVG files.
   pushes to `main` and on every pull request. In the uninitialized template
   it checks structure only.
 - **Build and deploy** (`.github/workflows/build.yaml`) builds the portal and
-  enrollment checker with this state's files and uploads the output. Its
-  deploy job is a stub: fill in your hosting's steps, then set the repository
-  variable `DEPLOY_ENABLED` to `true`. It also uses the variables
-  `PORTAL_URL` and `APPLICATION_URL`.
+  enrollment checker with this state's files and uploads the output, along
+  with `config/state-backend.yaml` for the API. Its deploy job is a stub:
+  fill in your hosting's steps, then set the repository variable
+  `DEPLOY_ENABLED` to `true`. It also uses the variables `PORTAL_URL` and
+  `APPLICATION_URL`.
 
 The build workflow uses the same Node.js and pnpm versions as the portal.
 Keep them in step when the portal upgrades.

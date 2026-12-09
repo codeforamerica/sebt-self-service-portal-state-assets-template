@@ -1,8 +1,8 @@
 # yaml-language-server: $schema=../schemas/behavior.schema.json
 #
 # How the portal and enrollment checker behave for this state. These choices
-# depend on the state's backend connector and identity provider, so change
-# them together with whoever maintains those.
+# depend on the state's backend (config/state-backend.yaml) and identity
+# provider, so change them together with whoever maintains those.
 #
 # Planned: the portal doesn't read this file yet. Its values mirror the
 # portal's state registry (packages/design-system/src/lib/state.ts and the
