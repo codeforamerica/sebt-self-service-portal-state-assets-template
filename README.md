@@ -35,18 +35,14 @@ The portal repository is the shared engine. A state's repository holds only
 the state's own files. The state's build workflow checks out the portal,
 builds it with those files, and deploys the result to the state's hosting.
 
-The generic defaults are coming to the portal repository in
-[portal pull request 878][pr-878], which isn't merged yet:
+Examples of generic defaults:
 
 - `packages/design-system/design/shared.json`, the generic theme. This
   template's `tokens/` file is a copy of it.
 - `packages/design-system/content/shared.csv`, the generic copy, and the code
   that layers a state's copy over it.
 
-They may move to a repository of their own later. The look they give follows
-the [state-agnostic design][figma-design] in Figma, and
-[portal pull request 880][pr-880] adds an unbranded demo state built from
-them.
+
 
 ## Get started
 
@@ -134,10 +130,7 @@ Weblate opens pull requests here. Set up its component with:
 - **Language filter:** `^(en|es|am)$`, the languages the portal supports.
   Keep it in step with `LANGUAGE_NAMES` in `scripts/validate.mjs`.
 
-The portal's build doesn't read these files yet. Its content merge in
-[portal pull request 878][pr-878] reads one file with a column per language,
-so it needs a change to read one file per language and to treat empty text
-as the default.
+
 
 ### Images
 
