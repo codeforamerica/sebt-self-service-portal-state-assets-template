@@ -42,8 +42,6 @@ Examples of generic defaults:
 - `packages/design-system/content/shared.csv`, the generic copy, and the code
   that layers a state's copy over it.
 
-
-
 ## Get started
 
 1. On GitHub, select **Use this template** to create the state's repository.
@@ -130,8 +128,6 @@ Weblate opens pull requests here. Set up its component with:
 - **Language filter:** `^(en|es|am)$`, the languages the portal supports.
   Keep it in step with `LANGUAGE_NAMES` in `scripts/validate.mjs`.
 
-
-
 ### Images
 
 See [`images/README.md`][images-readme] for each slot, its size and the rules
@@ -158,10 +154,7 @@ secrets or your cloud's secret store. [`config/README.md`][config-readme]
 lists the ones a deployment needs.
 
 [config-readme]: config/README.md
-[figma-design]: https://www.figma.com/design/RDzYgipvyD34fjrmG3Mkr5/ST-MM-DD-YY-%E2%9A%AA-Enrollment-Checker---Self-Service-Portal?node-id=118-15521
 [images-readme]: images/README.md
 [portal]: https://github.com/codeforamerica/sebt-self-service-portal
-[pr-878]: https://github.com/codeforamerica/sebt-self-service-portal/pull/878
-[pr-880]: https://github.com/codeforamerica/sebt-self-service-portal/pull/880
 [tokens-studio]: https://tokens.studio/
 [weblate]: https://weblate.org/
