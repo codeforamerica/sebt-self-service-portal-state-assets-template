@@ -1,0 +1,9 @@
+node_modules/
+.DS_Store
+
+# Real configuration holds secrets: keep only the examples in the repository.
+config/*.env
+config/.env*
+config/appsettings.json
+config/appsettings.*.json
+!config/appsettings.example.json

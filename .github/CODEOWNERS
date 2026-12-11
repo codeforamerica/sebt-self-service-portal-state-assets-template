@@ -1,0 +1,5 @@
+# Code owners review every change to this template.
+#
+# A state's repository created from this template should replace this team
+# with the state's own reviewers.
+* @codeforamerica/snlab-sebt
