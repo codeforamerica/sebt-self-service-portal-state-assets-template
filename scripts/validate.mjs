@@ -157,6 +157,11 @@ checkImages()
 
 checkConfig()
 
+// ---------------------------------------------------------------------------
+// config/state-backend.yaml
+
+checkStateBackend()
+
 finish()
 
 // ===========================================================================
@@ -398,6 +403,82 @@ function checkConfig() {
     for (const full of listFiles(join(root, 'config'))) {
       if ((readRepoFile(relative(root, full), full) ?? '').includes(TEMPLATE_CODE)) {
         error(relative(root, full), `Still contains ${TEMPLATE_CODE}. Replace it with "${code}".`)
+      }
+    }
+  }
+}
+
+/**
+ * Checks the outline of the backend file and what only this repository can see: placeholders,
+ * committed hostnames, and agreement with appsettings.example.json. The portal's own loader
+ * checks every mapping in detail when the API starts.
+ */
+function checkStateBackend() {
+  const file = 'config/state-backend.yaml'
+  if (!existsSync(join(root, file))) {
+    error(file, 'Missing. The portal API reads it to reach this state\'s backend.')
+    return
+  }
+  const text = readRepoFile(file, join(root, file))
+  if (text === null) return
+  let backend
+  try {
+    backend = parseYaml(text)
+  } catch (e) {
+    error(file, `Could not read it: ${e.message}`)
+    return
+  }
+
+  const backendSchema = JSON.parse(readFileSync(join(root, 'schemas/state-backend.schema.json'), 'utf8'))
+  if (!ajv.validate(backendSchema, backend)) {
+    for (const e of ajv.errors) {
+      // The failing "then" branch is already reported by the errors inside it.
+      if (e.keyword === 'if') continue
+      const message =
+        e.keyword === 'false schema'
+          ? `isn't used with auth scheme "${backend.auth?.scheme}".`
+          : e.keyword === 'oneOf' && e.instancePath === '/auth'
+            ? 'must set exactly one of clientId or clientIdRef.'
+            : e.message
+      error(file, `${e.instancePath || '(root)'} ${message}`)
+    }
+    return
+  }
+
+  for (const [path, value] of walkStrings(backend, '')) {
+    if (value.includes('REPLACE_ME')) {
+      mustReplace(file, `${path.slice(1)} is still a REPLACE_ME placeholder.`)
+    }
+  }
+
+  for (const required of ['householdLookup', 'health']) {
+    if (!backend.operations?.[required]) {
+      mustReplace(file, `operations.${required} is required: the portal can't work without it.`)
+    }
+  }
+
+  // A hostname in the file ties it to one environment and publishes the backend's address.
+  for (const [path, url] of [['baseUrl', backend.baseUrl], ['auth.tokenUrl', backend.auth?.tokenUrl]]) {
+    if (url && !/^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?(\/|$)/.test(url)) {
+      warn(file, `${path} commits a hostname. Name a setting with ${path}Ref instead, so each environment sets its own.`)
+    }
+  }
+
+  // Every identifier the API may look a household up by must reach the backend's request.
+  const appsettingsFile = 'config/appsettings.example.json'
+  const appsettings = existsSync(join(root, appsettingsFile)) ? readRepoFile(appsettingsFile, join(root, appsettingsFile)) : null
+  const idTypes = appsettings?.match(/"PreferredHouseholdIdTypes"\s*:\s*\[([^\]]*)\]/)
+  const lookup = backend.operations?.householdLookup
+  if (idTypes && lookup) {
+    // The portal's names for each PreferredHouseholdIdType (FeatureGatedSummerEbtCaseService.ToSignalType)
+    const inputs = { Email: 'email', Phone: 'phone', SnapId: 'snapId', TanfId: 'tanfId', Ssn: 'ssn' }
+    const mapped = new Set([...Object.keys(lookup.request?.map ?? {}), ...Object.keys(lookup.request?.mapOptional ?? {})])
+    for (const [, type] of idTypes[1].matchAll(/"([^"]+)"/g)) {
+      if (inputs[type] && !mapped.has(inputs[type])) {
+        mustReplace(
+          file,
+          `${appsettingsFile} looks households up by ${type}, but operations.householdLookup.request doesn't map "${inputs[type]}".`
+        )
       }
     }
   }

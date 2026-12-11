@@ -6,7 +6,7 @@
 #
 # How the portal behaves (sign-in method, card naming, address rules, the
 # checker's flow) is set in config/behavior.yaml instead, because it depends
-# on the state's backend connector and identity provider.
+# on the state's backend (config/state-backend.yaml) and identity provider.
 
 # Lowercase state code. Set by scripts/init.sh; don't edit by hand.
 code: __STATE__
