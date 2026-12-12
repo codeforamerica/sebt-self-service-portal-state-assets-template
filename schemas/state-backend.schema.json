@@ -1,0 +1,112 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/codeforamerica/sebt-self-service-portal-state-assets-template/schemas/state-backend.schema.json",
+  "title": "SEBT portal state backend",
+  "description": "How the portal's API reaches one state's backend. Checks the outline of the file only: the portal's own loader checks every mapping when the API starts (StateBackendConfigurationValidator).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["auth", "operations"],
+  "anyOf": [{ "required": ["baseUrl"] }, { "required": ["baseUrlRef"] }],
+  "properties": {
+    "baseUrl": {
+      "description": "The backend's base URL. Prefer baseUrlRef, so each environment sets its own.",
+      "type": "string",
+      "pattern": "^https?://"
+    },
+    "baseUrlRef": {
+      "description": "Name of the API setting that holds the base URL, e.g. StateBackend:BaseUrl",
+      "$ref": "#/$defs/settingName"
+    },
+    "auth": { "$ref": "#/$defs/auth" },
+    "operations": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "householdLookup": { "$ref": "#/$defs/operation" },
+        "cardReplacement": { "$ref": "#/$defs/operation" },
+        "addressUpdate": { "$ref": "#/$defs/operation" },
+        "enrollmentCheck": { "$ref": "#/$defs/operation" },
+        "health": { "$ref": "#/$defs/operation" }
+      }
+    },
+    "enums": {
+      "description": "Translation tables from the backend's codes to the portal's values, by name",
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["map"],
+        "properties": {
+          "map": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "array",
+              "minItems": 1,
+              "items": { "type": "string", "minLength": 1 }
+            }
+          },
+          "default": { "type": "string", "minLength": 1 }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "settingName": {
+      "description": "A configuration key such as StateBackend:ClientSecret. Never the value itself.",
+      "type": "string",
+      "pattern": "^([A-Za-z][A-Za-z0-9_.-]*(:[A-Za-z0-9_.-]+)*|REPLACE_ME.*)$"
+    },
+    "auth": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["scheme"],
+      "properties": {
+        "scheme": {
+          "anyOf": [{ "enum": ["client_credentials", "api_key"] }, { "type": "string", "pattern": "^REPLACE_ME" }]
+        },
+        "header": { "type": "string", "minLength": 1 },
+        "keyRef": { "$ref": "#/$defs/settingName" },
+        "tokenUrl": { "type": "string", "pattern": "^https?://" },
+        "tokenUrlRef": { "$ref": "#/$defs/settingName" },
+        "clientId": { "type": "string", "minLength": 1 },
+        "clientIdRef": { "$ref": "#/$defs/settingName" },
+        "clientSecretRef": { "$ref": "#/$defs/settingName" },
+        "scope": { "type": "string" }
+      },
+      "allOf": [
+        {
+          "if": { "required": ["scheme"], "properties": { "scheme": { "const": "api_key" } } },
+          "then": {
+            "required": ["header", "keyRef"],
+            "properties": {
+              "tokenUrl": false,
+              "tokenUrlRef": false,
+              "clientId": false,
+              "clientIdRef": false,
+              "clientSecretRef": false,
+              "scope": false
+            }
+          }
+        },
+        {
+          "if": { "required": ["scheme"], "properties": { "scheme": { "const": "client_credentials" } } },
+          "then": {
+            "required": ["clientSecretRef"],
+            "properties": { "header": false, "keyRef": false },
+            "anyOf": [{ "required": ["tokenUrl"] }, { "required": ["tokenUrlRef"] }],
+            "oneOf": [{ "required": ["clientId"] }, { "required": ["clientIdRef"] }]
+          }
+        }
+      ]
+    },
+    "operation": {
+      "description": "One backend call. The portal's loader checks the rest of the block.",
+      "type": "object",
+      "required": ["method", "path"],
+      "properties": {
+        "method": { "enum": ["get", "post", "patch", "put"] },
+        "path": { "type": "string", "minLength": 1 }
+      }
+    }
+  }
+}

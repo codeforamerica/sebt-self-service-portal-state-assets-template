@@ -137,6 +137,14 @@ jobs:
           path: portal/apps/portal/src/SEBT.EnrollmentChecker.Web/out
           retention-days: 14
 
+      # Checked by the validate job. The API loads it from StateBackend:ConfigPath.
+      - name: Upload state backend
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: state-backend-${{ env.STATE }}
+          path: config/state-backend.yaml
+          retention-days: 14
+
   deploy:
     needs: [validate, build]
     # Off until the state fills in the steps below and sets DEPLOY_ENABLED.
@@ -159,6 +167,12 @@ jobs:
           name: enrollment-checker-${{ env.STATE }}
           path: dist/enrollment-checker
 
+      - name: Download state backend
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: state-backend-${{ env.STATE }}
+          path: dist/state-backend
+
       # TODO: replace with your hosting's deploy steps, for example:
       #   - Portal: a Node.js server. Run dist/portal/apps/portal/src/SEBT.Portal.Web/server.js
       #     in a container or app service, with the environment in config/portal.env.example.
@@ -166,7 +180,9 @@ jobs:
       #     storage behind a CDN, with a config.js beside it that sets
       #     window.__CHECKER_CONFIG__ (portal URL, apply URL, analytics keys). See
       #     the checker's src/lib/client-config.ts in the portal.
-      #   - The .NET API and this state's connector deploy separately.
+      #   - .NET API: deploy dist/state-backend/state-backend.yaml with it, at the
+      #     path in StateBackend:ConfigPath, and set the StateBackend settings from
+      #     config/appsettings.example.json for this environment.
       # Authenticate with your cloud through OIDC (no long-lived keys) and keep every
       # secret in this environment's secrets, never in the repository.
       - name: Deploy
