@@ -1,0 +1,120 @@
+# yaml-language-server: $schema=../schemas/state-backend.schema.json
+#
+# How the portal's API talks to this state's backend: where it is, how to
+# sign in to it, which operations it offers, and how to translate the
+# portal's fields to the backend's. The portal's config-driven backend
+# adapter reads this file in place of a per-state connector.
+#
+# This state owns this file. Change it together with whoever runs the
+# backend, and review it like code: it decides what the API sends where.
+#
+# Rules the portal enforces when it loads this file:
+#   - Only the settings shown here and in the portal's authoring guide exist.
+#     An unknown key, or a declared operation without its request and
+#     response, stops the API from starting.
+#   - There's no expression language. When the backend needs behavior no
+#     setting covers, ask the portal team for a new named option.
+#   - Secrets never go in this file. Settings ending in Ref name a setting
+#     in the API's configuration (appsettings or environment) that holds the
+#     value. The names below match config/appsettings.example.json.
+#
+# Authoring guide, with every option and two worked examples (Colorado and
+# DC): apps/portal/src/SEBT.Portal.Infrastructure.StateBackends/CONFIG-AUTHORING.md
+# in the portal repository.
+#
+# Planned: the API reads this file once StateBackend:ConfigPath points at it
+# and the use_configurable_state_backend feature flag is on. The adapter is
+# still being proven against real backends; see the portal's ADR 0020.
+
+# The backend's base URL comes from a setting, so each environment (test,
+# production) points at its own backend and no hostname is committed here.
+baseUrlRef: "StateBackend:BaseUrl"
+
+auth:
+  # "client_credentials" (OAuth 2.0 client credentials) or "api_key" (a key
+  # sent in a request header).
+  scheme: "REPLACE_ME: client_credentials or api_key"
+  # For client_credentials:
+  tokenUrlRef: "StateBackend:TokenUrl"
+  clientIdRef: "StateBackend:ClientId"
+  clientSecretRef: "StateBackend:ClientSecret"
+  # scope: "REPLACE_ME: scope, if the backend needs one"
+  # For api_key, replace the three lines above with:
+  # header: "REPLACE_ME: header name, e.g. X-Api-Key"
+  # keyRef: "StateBackend:ApiKey"
+
+# Each operation listed here is a feature the portal offers. Leave one out to
+# turn the feature off; householdLookup and health are required.
+operations:
+  # Finds a guardian's household and its children's cases.
+  householdLookup:
+    method: post
+    path: "REPLACE_ME: lookup endpoint, relative to the base URL"
+    request:
+      # Portal input → field in the request body. The inputs must cover every
+      # identifier in StateHouseholdId.PreferredHouseholdIdTypes in
+      # appsettings.example.json: email, phone, snapId, tanfId or ssn.
+      map:
+        email: "REPLACE_ME: request field for the guardian's email"
+    response:
+      # Where the list of children's records is in the response, e.g. $.children
+      root: "REPLACE_ME: path to the records, e.g. $.children"
+      # Portal field → the backend's field on each record. The authoring
+      # guide lists every portal field; these are the ones most states need.
+      fields:
+        summerEBTCaseID:
+          from: "REPLACE_ME: case id field"
+        childFirstName:
+          from: "REPLACE_ME: child's first name field"
+        childLastName:
+          from: "REPLACE_ME: child's last name field"
+        childDateOfBirth:
+          from: "REPLACE_ME: child's date of birth field"
+          format: yyyy-MM-dd
+        applicationStatus:
+          from: "REPLACE_ME: application status field"
+          enum: applicationStatus
+        ebtCardLastFour:
+          from: "REPLACE_ME: last four digits of the card field"
+        ebtCardStatus:
+          from: "REPLACE_ME: card status field"
+          enum: cardStatus
+      mailingAddress:
+        line1: "REPLACE_ME: address line 1 field"
+        line2: "REPLACE_ME: address line 2 field"
+        city: "REPLACE_ME: city field"
+        state: "REPLACE_ME: state field"
+        zip: "REPLACE_ME: ZIP code field"
+      # The backend ids a later card replacement or address update needs to
+      # find the case again. Don't include personal information.
+      caseId:
+        fields:
+          caseId: "REPLACE_ME: case id field"
+
+  # Card replacement, address update and the enrollment checker: copy each
+  # operation's block from the authoring guide when the backend supports it.
+  # cardReplacement: ...
+  # addressUpdate: ...
+  # enrollmentCheck: ...
+
+  # A cheap request the API makes to report whether the backend is up.
+  health:
+    method: get
+    path: "REPLACE_ME: health or ping endpoint, relative to the base URL"
+
+# The backend's codes for each portal value. Matching ignores case. A code
+# that isn't listed gets the default; with no default, the request fails.
+enums:
+  applicationStatus:
+    map:
+      Approved: ["REPLACE_ME: backend's code for approved"]
+      Denied: ["REPLACE_ME: backend's code for denied"]
+      Pending: ["REPLACE_ME: backend's code for pending"]
+    default: Unknown
+  cardStatus:
+    map:
+      Active: ["REPLACE_ME: backend's code for an active card"]
+      Lost: ["REPLACE_ME: backend's code for a lost card"]
+      Stolen: ["REPLACE_ME: backend's code for a stolen card"]
+      Damaged: ["REPLACE_ME: backend's code for a damaged card"]
+    default: Unknown
