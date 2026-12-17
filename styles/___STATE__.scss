@@ -1,0 +1,31 @@
+// __STATE__ style overrides, loaded after the portal's shared styles.
+//
+// This file is optional. Leave it as comments and the portal uses its shared
+// styles alone. Prefer changing tokens/__STATE__.json: reach for Sass only for
+// what tokens can't express, such as a color outside the USWDS palette or a
+// rule scoped to one region of the page.
+//
+// Scope every rule to this state, either with the state's BEM modifier
+// (.usa-footer--__STATE__) or with [data-state='__STATE__'], so it can never
+// leak into another state's theme.
+//
+// Uncomment the line below to use USWDS functions such as color('black').
+// @use 'uswds-core' as *;
+
+// Example: footer background. The shared default is the theme's
+// base-lightest color.
+//
+// .usa-footer--__STATE__ {
+//   --footer-section-bg: #dddddd;
+// }
+
+// Example: brand color for an identity provider's sign-in button. The button
+// uses the state's button tokens unless a rule here restyles it.
+//
+// $__STATE__-idp-primary: #007d30;
+//
+// [data-state='__STATE__'] .usa-button--idp {
+//   background-color: $__STATE__-idp-primary;
+//   border-color: $__STATE__-idp-primary;
+//   color: white;
+// }
