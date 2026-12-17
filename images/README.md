@@ -12,7 +12,7 @@ seal, the size it's laid out at.
 | `logo.svg` | Header of both apps | `assets.logo.width` and `height`, from `viewBox` |
 
 The logo is required. It starts as the Summer EBT logo, the main branding in
-the [state-agnostic design][figma-design]. Keep it, or replace it with the
+the [state-agnostic design]. Keep it, or replace it with the
 state's own logo.
 
 ## Optional
@@ -33,5 +33,3 @@ Add a file, then name it in `state.yaml`. One file can fill several slots.
 
 - SVG only, under 200 KB each
 - No `<script>` elements, event handler attributes, or external references
-
-[figma-design]: https://www.figma.com/design/RDzYgipvyD34fjrmG3Mkr5/ST-MM-DD-YY-%E2%9A%AA-Enrollment-Checker---Self-Service-Portal?node-id=118-15521
