@@ -146,6 +146,9 @@ for (const name of existsSync(stylesDir) ? readdirSync(stylesDir) : []) {
     error(`styles/${name}`, `The portal only loads styles/${expectedStyles}.`)
   }
 }
+if (!existsSync(join(stylesDir, expectedStyles))) {
+  error(`styles/${expectedStyles}`, 'Missing. The build points the portal at it; keep it, even as comments only.')
+}
 
 // ---------------------------------------------------------------------------
 // images
