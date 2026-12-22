@@ -187,8 +187,10 @@ jobs:
       #     in a container or app service, with the environment in config/portal.env.example.
       #   - Enrollment checker: static files. Upload dist/enrollment-checker to object
       #     storage behind a CDN, with a config.js beside it that sets
-      #     window.__CHECKER_CONFIG__ (portal URL, apply URL, analytics keys). See
-      #     the checker's src/lib/client-config.ts in the portal.
+      #     window.__CHECKER_CONFIG__: portal URL, apply URL, and the analytics keys
+      #     in config/checker.env.example. The portal's scripts/ci/write-checker-config.sh
+      #     writes it from environment variables; see the checker's
+      #     src/lib/client-config.ts in the portal for every key.
       #   - .NET API: deploy dist/state-backend/state-backend.yaml with it, at the
       #     path in StateBackend:ConfigPath, and set the StateBackend settings from
       #     config/appsettings.example.json for this environment.
