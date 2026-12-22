@@ -1,9 +1,9 @@
 // __STATE__ style overrides, loaded after the portal's shared styles.
 //
-// This file is optional. Leave it as comments and the portal uses its shared
-// styles alone. Prefer changing tokens/__STATE__.json: reach for Sass only for
-// what tokens can't express, such as a color outside the USWDS palette or a
-// rule scoped to one region of the page.
+// Keep this file, but its rules are optional. Leave it as comments and the
+// portal uses its shared styles alone. Prefer changing tokens/__STATE__.json:
+// reach for Sass only for what tokens can't express, such as a color outside
+// the USWDS palette or a rule scoped to one region of the page.
 //
 // Scope every rule to this state, either with the state's BEM modifier
 // (.usa-footer--__STATE__) or with [data-state='__STATE__'], so it can never
