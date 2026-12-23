@@ -66,6 +66,7 @@ const badRows = {
   'no ZIP': ['100 Example St,,Sampleville,,CO,', /ZIP/],
   'a ZIP+4 that lost its leading zero': ['100 Example St,,Sampleville,,CO,1234-5678', /ZIP/],
   'neither a street nor a PO box': [',,Sampleville,,CO,80000', /no street and no PO box/],
+  'both a street and a PO box': ['100 Example St,,Sampleville,220,CO,80000', /both a street and a PO box/],
   'a PO box column that repeats "PO Box"': [',,Sampleville,PO Box 220,CO,80000', /only the box number/]
 }
 for (const [name, [row, reason]] of Object.entries(badRows)) {

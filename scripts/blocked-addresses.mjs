@@ -58,6 +58,9 @@ function rowProblem(line) {
   if (!street && !poBox) {
     return 'There is no street and no PO box, so the row blocks nothing.'
   }
+  if (street && poBox) {
+    return 'The row has both a street and a PO box, and the portal would block only the street. Put the PO box in its own row.'
+  }
   if (!street && !/^[A-Za-z0-9-]+$/.test(poBox)) {
     return 'The PO box column takes only the box number, like 220. The portal adds "PO BOX" itself.'
   }
