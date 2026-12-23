@@ -145,6 +145,20 @@ jobs:
           path: config/state-backend.yaml
           retention-days: 14
 
+      # Checked by the validate job. Laid out as the API needs them in its own folder.
+      - name: Arrange API state files
+        run: |
+          mkdir -p "api-state-files/state-assets/$STATE"
+          cp config/appsettings.json "api-state-files/appsettings.$STATE.json"
+          cp config/blocked-addresses.csv "api-state-files/state-assets/$STATE/"
+
+      - name: Upload API state files
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: api-state-files-${{ env.STATE }}
+          path: api-state-files
+          retention-days: 14
+
   deploy:
     needs: [validate, build]
     # Off until the state fills in the steps below and sets DEPLOY_ENABLED.
@@ -173,6 +187,12 @@ jobs:
           name: state-backend-${{ env.STATE }}
           path: dist/state-backend
 
+      - name: Download API state files
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: api-state-files-${{ env.STATE }}
+          path: dist/api-state-files
+
       # TODO: replace with your hosting's deploy steps, for example:
       #   - Portal: a Node.js server. Run dist/portal/apps/portal/src/SEBT.Portal.Web/server.js
       #     in a container or app service, with the environment in config/portal.env.example.
@@ -185,6 +205,9 @@ jobs:
       #   - .NET API: deploy dist/state-backend/state-backend.yaml with it, at the
       #     path in StateBackend:ConfigPath, and set the StateBackend settings from
       #     config/appsettings.example.json for this environment.
+      #     Copy the contents of dist/api-state-files into the API's folder and set
+      #     STATE to this state's code. That adds appsettings.{state}.json there, so
+      #     give the API its other settings as environment variables.
       # Authenticate with your cloud through OIDC (no long-lived keys) and keep every
       # secret in this environment's secrets, never in the repository.
       - name: Deploy
