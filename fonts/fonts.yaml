@@ -1,0 +1,14 @@
+# yaml-language-server: $schema=../schemas/fonts.schema.json
+#
+# Fonts this state uses that the portal doesn't host, as woff2 files in this
+# folder. Key each family by the name tokens/{state}.json gives it in
+# theme-font-type-sans or theme-font-type-serif. Keep each font's license
+# beside its files.
+#
+# For example:
+#   fonts:
+#     Museo Slab:
+#       - file: museo-slab/museo-slab-500.woff2
+#         weight: 500          # or a range for a variable font, e.g. '100 900'
+#         style: normal        # or italic
+fonts: {}

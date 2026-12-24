@@ -4,8 +4,8 @@ name: Build and deploy
 # state's files, uploads the output, and (once you fill it in) deploys it to
 # the state's own hosting.
 #
-# Today the portal reads only this repository's tokens. As the portal adds
-# loaders for copy, styles, images and config, set their variables in the
+# Today the portal reads this repository's tokens, styles and fonts. As the
+# portal adds loaders for copy, images and config, set their variables in the
 # "Point the portal at this state's files" step.
 #
 # Repository variables (Settings > Secrets and variables > Actions > Variables):
@@ -77,6 +77,8 @@ jobs:
           upper="$(echo "$STATE" | tr '[:lower:]' '[:upper:]')"
           echo "STATE_UPPER=$upper" >> "$GITHUB_ENV"
           echo "EXTERNAL_TOKENS_DIR_${upper}=$GITHUB_WORKSPACE/tokens" >> "$GITHUB_ENV"
+          echo "EXTERNAL_STYLES_DIR_${upper}=$GITHUB_WORKSPACE/styles" >> "$GITHUB_ENV"
+          echo "EXTERNAL_FONTS_DIR_${upper}=$GITHUB_WORKSPACE/fonts" >> "$GITHUB_ENV"
 
       - name: Setup pnpm
         uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
@@ -97,9 +99,16 @@ jobs:
         working-directory: portal/apps/portal/src/SEBT.Portal.Web
         env:
           BUILD_STANDALONE: true
+        # The theme compiler and font copy log their sources; the theme's partials are temporary.
         run: |
-          pnpm build
-          grep -qF "Source: \$EXTERNAL_TOKENS_DIR_${STATE_UPPER}/${STATE}.json" ../../../../packages/design-system/design/tokens.css
+          set -o pipefail
+          pnpm build | tee "$RUNNER_TEMP/portal-build.log"
+          grep -qF "Source: \$EXTERNAL_TOKENS_DIR_${STATE_UPPER}/${STATE}.json" ../../../../packages/design-system/design/tokens.css ||
+            { echo "::error::The portal build did not read tokens/${STATE}.json."; exit 1; }
+          grep -qF "styles: \$EXTERNAL_STYLES_DIR_${STATE_UPPER}/_${STATE}.scss" "$RUNNER_TEMP/portal-build.log" ||
+            { echo "::error::The portal build did not read styles/_${STATE}.scss. Check that the portal version supports EXTERNAL_STYLES_DIR_${STATE_UPPER}."; exit 1; }
+          grep -qF "fonts: ${STATE} (\$EXTERNAL_FONTS_DIR_${STATE_UPPER})" "$RUNNER_TEMP/portal-build.log" ||
+            { echo "::error::The portal build did not read fonts/fonts.yaml. Check that the portal version supports EXTERNAL_FONTS_DIR_${STATE_UPPER}."; exit 1; }
 
       # A static export can't include the checker's server-only API routes.
       - name: Remove enrollment checker server-only API routes
@@ -112,8 +121,14 @@ jobs:
           NEXT_PUBLIC_PORTAL_URL: ${{ vars.PORTAL_URL || 'https://portal.ci-validation.example.gov' }}
           NEXT_PUBLIC_APPLICATION_URL: ${{ vars.APPLICATION_URL }}
         run: |
-          pnpm build
-          grep -qF "Source: \$EXTERNAL_TOKENS_DIR_${STATE_UPPER}/${STATE}.json" design/fonts.ts
+          set -o pipefail
+          pnpm build | tee "$RUNNER_TEMP/checker-build.log"
+          grep -qF "Source: \$EXTERNAL_TOKENS_DIR_${STATE_UPPER}/${STATE}.json" design/fonts.ts ||
+            { echo "::error::The enrollment checker build did not read tokens/${STATE}.json."; exit 1; }
+          grep -qF "Source: \$EXTERNAL_STYLES_DIR_${STATE_UPPER}/_${STATE}.scss" ../../../../packages/design-system/design/sass/_uswds-state.scss ||
+            { echo "::error::The enrollment checker build did not read styles/_${STATE}.scss. Check that the portal version supports EXTERNAL_STYLES_DIR_${STATE_UPPER}."; exit 1; }
+          grep -qF "fonts: ${STATE} (\$EXTERNAL_FONTS_DIR_${STATE_UPPER})" "$RUNNER_TEMP/checker-build.log" ||
+            { echo "::error::The enrollment checker build did not read fonts/fonts.yaml. Check that the portal version supports EXTERNAL_FONTS_DIR_${STATE_UPPER}."; exit 1; }
 
       # Next's standalone output leaves static files and public/ for the host to serve.
       - name: Assemble portal output

@@ -21,7 +21,7 @@ const TEMPLATE_CODE = '__STATE__'
 const MAX_SVG_BYTES = 200 * 1024
 
 // Font names the portal can load (generate-fonts.js: LOCAL_FONTS_MAP and GOOGLE_FONTS_MAP).
-// A font outside this list builds, but the apps fall back to system fonts.
+// The portal build fails on any other font the tokens name, unless fonts/fonts.yaml lists it.
 const HOSTED_FONTS = new Set([
   'atkinson hyperlegible',
   'inter',
@@ -106,6 +106,11 @@ for (const [path, href] of walkStrings(state.links, 'links')) {
 }
 
 // ---------------------------------------------------------------------------
+// fonts/fonts.yaml: checked before the tokens, which may name the fonts it lists
+
+const stateFonts = checkFonts()
+
+// ---------------------------------------------------------------------------
 // tokens/{code}.json
 
 const tokensFile = `tokens/${code}.json`
@@ -153,6 +158,9 @@ for (const name of existsSync(stylesDir) ? readdirSync(stylesDir) : []) {
   if (name.endsWith('.scss') && name !== expectedStyles) {
     error(`styles/${name}`, `The portal only loads styles/${expectedStyles}.`)
   }
+}
+if (!existsSync(join(stylesDir, expectedStyles))) {
+  error(`styles/${expectedStyles}`, 'Missing. The build points the portal at it; keep it, even as comments only.')
 }
 
 // ---------------------------------------------------------------------------
@@ -219,8 +227,9 @@ function checkTokens(file, fullPath) {
 
   for (const role of ['theme-font-type-sans', 'theme-font-type-serif']) {
     const font = values.get(role)
-    if (typeof font === 'string' && !font.startsWith('{') && !HOSTED_FONTS.has(font.toLowerCase())) {
-      warn(file, `${role} is "${font}", which the portal doesn't host. The apps will fall back to system fonts.`)
+    const name = typeof font === 'string' ? font.replace(/'/g, '').toLowerCase() : null
+    if (name && !font.startsWith('{') && !HOSTED_FONTS.has(name) && !stateFonts.has(name)) {
+      error(file, `${role} is "${font}", which the portal doesn't host. List its files in fonts/fonts.yaml.`)
     }
   }
 }
@@ -307,6 +316,52 @@ function parseCsv(text) {
   row.push(field)
   if (row.some((f) => f.trim())) rows.push(row)
   return rows
+}
+
+/** Checks fonts/fonts.yaml and its files; returns the lowercase family names it lists. */
+function checkFonts() {
+  const fontsDir = join(root, 'fonts')
+  const file = 'fonts/fonts.yaml'
+  const families = new Set()
+  const listed = new Set()
+
+  const text = readRepoFile(file, join(root, file))
+  if (text === null) return families
+  let fonts
+  try {
+    fonts = parseYaml(text) ?? {}
+    // An empty `fonts:` reads as null; the portal treats it as no fonts.
+    if (fonts.fonts === null) delete fonts.fonts
+  } catch (e) {
+    error(file, `Could not read it: ${e.message}`)
+    return families
+  }
+  const fontsSchema = JSON.parse(readFileSync(join(root, 'schemas/fonts.schema.json'), 'utf8'))
+  if (!ajv.validate(fontsSchema, fonts)) {
+    for (const e of ajv.errors) error(file, `${e.instancePath || '(root)'} ${e.message}`)
+    return families
+  }
+
+  for (const [family, faces] of Object.entries(fonts.fonts ?? {})) {
+    families.add(family.toLowerCase())
+    faces.forEach((face, i) => {
+      const full = pathInside(fontsDir, face.file)
+      if (!full) {
+        error(file, `fonts.${family}[${i}].file names "${face.file}", which isn't inside fonts/.`)
+      } else if (!existsSync(full)) {
+        error(file, `fonts.${family}[${i}].file names fonts/${face.file}, which doesn't exist.`)
+      } else if (readRepoFile(`fonts/${face.file}`, full) !== null) {
+        listed.add(full)
+      }
+    })
+  }
+
+  for (const full of listFiles(fontsDir)) {
+    if (full.endsWith('.woff2') && !listed.has(full)) {
+      warn(relative(root, full), "Not listed in fonts/fonts.yaml, so the portal won't use it.")
+    }
+  }
+  return families
 }
 
 function checkImages() {
