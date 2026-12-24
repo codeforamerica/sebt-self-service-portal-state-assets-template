@@ -17,7 +17,7 @@ the branding in the rest of the repository.
 | `state-backend.yaml`       | How the API reaches the state's backend: address, sign-in, operations, field and code mappings | `SEBT.Portal.Api/state-backends/cbms.yml`                   |
 | `appsettings.example.json` | The .NET API: state backend settings, sign-in, feature flags, outages, self-service rules      | `appsettings.{state}.example.json`                          |
 | `portal.env.example`       | The portal web app's environment                                                               | `SEBT.Portal.Web/.env.example`                              |
-| `checker.env.example`      | The enrollment checker's build environment                                                     | `SEBT.EnrollmentChecker.Web/.env.local.example`             |
+| `checker.env.example`      | The enrollment checker's build environment                                                     | `SEBT.EnrollmentChecker.Web/src/lib/env.ts`                 |
 
 `behavior.yaml` and `state-backend.yaml` are checked against the schemas in
 `schemas/` when you run `npm run validate`.

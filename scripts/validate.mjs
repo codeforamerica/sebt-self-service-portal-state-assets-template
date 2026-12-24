@@ -43,8 +43,16 @@ const HOSTED_FONTS = new Set([
 // Environment variable names that hold secrets in the portal's configuration.
 const SECRET_ENV_NAME = /(SECRET|_KEY$|SIGNING_KEY|PASSWORD|TOKEN)/
 // Names that match SECRET_ENV_NAME but are browser-facing: the portal serves them to the
-// browser (SEBT.Portal.Web/.env.example), so a value in an example file is not a leak.
-const PUBLIC_ENV_NAMES = new Set(['AMPLITUDE_API_KEY', 'MIXPANEL_TOKEN', 'SMARTY_EMBEDDED_KEY', 'SOCURE_DI_SDK_KEY'])
+// browser (SEBT.Portal.Web/.env.example) and the checker reads them in the browser
+// (SEBT.EnrollmentChecker.Web/src/lib/env.ts), so a value in an example file is not a leak.
+const PUBLIC_ENV_NAMES = new Set([
+  'AMPLITUDE_API_KEY',
+  'MIXPANEL_TOKEN',
+  'SMARTY_EMBEDDED_KEY',
+  'SOCURE_DI_SDK_KEY',
+  'NEXT_PUBLIC_AMPLITUDE_API_KEY',
+  'NEXT_PUBLIC_MIXPANEL_TOKEN'
+])
 
 // USWDS color names a token may refer to without defining them in the file.
 const USWDS_BUILT_INS = new Set(['white', 'black', 'transparent'])
