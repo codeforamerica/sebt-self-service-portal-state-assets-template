@@ -14,6 +14,8 @@ import { fileURLToPath } from 'node:url'
 import Ajv2020 from 'ajv/dist/2020.js'
 import { parse as parseYaml } from 'yaml'
 
+import { checkBlockedAddresses } from './blocked-addresses.mjs'
+
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 // The repository's real location, for comparing with where a file's symbolic links lead
 const realRoot = realpathSync(root)
@@ -169,6 +171,15 @@ checkConfig()
 // config/state-backend.yaml
 
 checkStateBackend()
+
+// ---------------------------------------------------------------------------
+// config/blocked-addresses.csv and config/appsettings.json
+
+const blockedAddressProblems = checkBlockedAddresses(code, (name) => {
+  const path = join(root, 'config', name)
+  return existsSync(path) ? readRepoFile(`config/${name}`, path) : undefined
+})
+for (const { name, message } of blockedAddressProblems) error(`config/${name}`, message)
 
 finish()
 

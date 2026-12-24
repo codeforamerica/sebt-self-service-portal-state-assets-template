@@ -43,6 +43,7 @@ move "styles/___STATE__.scss" "styles/_${code}.scss"
 
 fill_in state.yaml
 fill_in "styles/_${code}.scss"
+fill_in config/appsettings.json
 fill_in config/appsettings.example.json
 fill_in config/portal.env.example
 fill_in config/checker.env.example

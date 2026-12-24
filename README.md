@@ -77,6 +77,8 @@ Examples of generic defaults:
 | `state.yaml`                | Names, links, image sizes, a few utility classes            | Required for every state                          | Planned                           |
 | `config/`                   | Sign-in, behavior, feature flags, API settings, environment | See [`config/README.md`][config-readme]           | Planned                           |
 | `config/state-backend.yaml` | How the API reaches the state's backend                     | Replaces a per-state connector                    | Yes, at `StateBackend:ConfigPath` |
+| `config/blocked-addresses.csv` | Addresses the state can't deliver mail to                | Replaces any list built into the portal           | Yes, once deployed with the API   |
+| `config/appsettings.json`   | Where the API finds that list, and nothing else             | Loaded over the API's own settings                | Yes, once deployed with the API   |
 
 "Planned" means the file has its final shape, but the portal needs a change
 to load it from this repository. Until then, copy those values into the
@@ -136,13 +138,15 @@ for SVG files.
 
 ## Checks and builds
 
-- **Validate** (`.github/workflows/validate.yaml`) runs `npm run validate` on
-  pushes to `main` and on every pull request. In the uninitialized template
-  it checks structure only.
+- **Validate** (`.github/workflows/validate.yaml`) runs on pushes to `main`
+  and on every pull request. It runs `npm test` to test the blocked-address
+  checks, then `npm run validate` to check the state's files. In the
+  uninitialized template, `npm run validate` checks structure only.
 - **Build and deploy** (`.github/workflows/build.yaml`) builds the portal and
-  enrollment checker with this state's files and uploads the output, along
-  with `config/state-backend.yaml` for the API. Its deploy job is a stub:
-  fill in your hosting's steps, then set the repository variable
+  enrollment checker with this state's files and uploads the output. It also
+  uploads three files from `config/` for the API: `state-backend.yaml`,
+  `blocked-addresses.csv` and `appsettings.json`. Its deploy job is a stub.
+  Fill in your hosting's steps, then set the repository variable
   `DEPLOY_ENABLED` to `true`. It also uses the variables `PORTAL_URL` and
   `APPLICATION_URL`.
 

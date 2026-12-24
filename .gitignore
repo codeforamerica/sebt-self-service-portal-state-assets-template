@@ -2,8 +2,8 @@ node_modules/
 .DS_Store
 
 # Real configuration holds secrets: keep only the examples in the repository.
+# config/appsettings.json is the exception: it sets the blocked-address path and nothing else.
 config/*.env
 config/.env*
-config/appsettings.json
 config/appsettings.*.json
 !config/appsettings.example.json
